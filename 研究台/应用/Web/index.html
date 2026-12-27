@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>XY 交易研究台</title>
+<link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/desk.css">
+<link rel="stylesheet" href="/pages.css">
+</head>
+<body>
+<header>
+  <div class="brand"><img src="/mark.svg" width="35" alt="XY">交易研究台</div>
+  <nav aria-label="三个研究板块">
+    <button data-tab="board" class="active"><i data-icon="bars"></i>盘面指标</button>
+    <button data-tab="study"><i data-icon="chart"></i>策略频率与收益</button>
+    <button data-tab="trend"><i data-icon="flow"></i>走势分析</button>
+  </nav>
+  <div class="utilities">
+    <button id="data" title="行情时间与同步"><span class="dot"></span><span id="feed">本地行情</span><i data-icon="chevron"></i></button>
+    <button class="icon" id="web" title="在本机浏览器打开" hidden><i data-icon="monitor"></i></button>
+    <button class="icon" id="theme" title="切换明暗主题"><i data-icon="sun"></i></button>
+  </div>
+</header>
+<section class="market">
+  <button id="symbol" class="pair" aria-haspopup="dialog"><span class="coin">₿</span><strong>BTC/USDT</strong><span class="badge">永续</span><i data-icon="chevron"></i></button>
+  <div class="quote"><b id="last">—</b><span id="change">—</span></div>
+  <div class="stats">
+    <div>24h 最高<b id="high">—</b></div><div>24h 最低<b id="low">—</b></div><div>24h 成交量 <span id="unit"></span><b id="volume">—</b></div>
+  </div>
+  <div class="clock"><div id="timelabel">分钟收盘 · 北京时间</div><b id="asof">正在读取</b></div>
+  <button class="btn" id="clockpick"><i data-icon="clock"></i><span>回放</span></button>
+</section>
+<div id="loadline" hidden></div>
+<div id="history" hidden>
+  <b><i data-icon="clock"></i>历史回放</b>
+  <button id="prev" class="icon" title="上一步"><i data-icon="left"></i></button>
+  <button id="play" class="icon" title="播放或暂停"><i data-icon="play"></i></button>
+  <button id="next" class="icon" title="下一步"><i data-icon="right"></i></button>
+  <select id="step" aria-label="回放步长"><option value="0">每步一根</option><option value="1">每步 1 分钟</option><option value="60">每步 1 小时</option><option value="1440">每步 1 天</option></select>
+  <input type="range" id="scrub" aria-label="选择历史时间" step="60000">
+  <span id="scrubtime"></span>
+  <button class="btn" id="backStudy" hidden>返回策略结果</button>
+  <button class="btn" id="latest">回到最新</button>
+</div>
+<main>
+  <section id="board">
+    <article class="card plot">
+      <div class="toolbar">
+        <div class="periods" id="periods"></div>
+        <div class="layers" id="layers">
+          <button data-layer="ema" class="active">EMA</button>
+          <button data-layer="boll">BOLL</button>
+          <button data-layer="chan" class="active">笔与中枢</button>
+          <button data-layer="points" class="active">确认点</button>
+        </div>
+        <div class="tools">
+          <button id="shot" class="icon" title="保存图表 PNG"><i data-icon="camera"></i></button>
+          <button id="wide" class="icon" title="展开或还原图表"><i data-icon="expand"></i></button>
+        </div>
+      </div>
+      <div id="canvaswrap"><canvas id="kline" aria-label="收盘行情、成交量与动能指标"></canvas>
+        <div id="float" hidden></div>
+        <div id="zoom">
+          <button class="icon" data-zoom="-1" title="缩小">−</button>
+          <button class="icon" data-zoom="0" title="恢复默认"><i data-icon="home"></i></button>
+          <button class="icon" data-zoom="1" title="放大">+</button>
+        </div>
+      </div>
+      <div class="chartfoot">
+        <button class="active" data-osc="macd">MACD</button><button data-osc="rsi">RSI</button>
+        <div class="hint">滚轮缩放 · 拖动回看 · 双击定位收盘</div>
+        <span id="closed"></span>
+      </div>
+    </article>
+    <aside class="card" id="sidebar"></aside>
+  </section>
+  <section id="study" hidden></section>
+  <section id="trend" hidden></section>
+  <div id="problem" hidden></div>
+  <div id="loading" aria-live="polite"><span class="spinner"></span><b id="loadtext">读取本地收盘行情</b></div>
+</main>
+<footer><span id="source">OKX · 分钟底本</span><span>历史研究 · 未接入交易账户</span></footer>
+<dialog id="popup"><div class="dialoghead"><h2 id="popname"></h2><button id="close" class="icon" aria-label="关闭"><i data-icon="x"></i></button></div><div id="popbody"></div></dialog>
+<div role="status" id="notice" hidden></div>
+<script type="module" src="/desk.js"></script>
+</body></html>
