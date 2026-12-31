@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>缠论买卖点 · 逐根核验</title>
+<style>
+:root{--paper:#f3f5f8;--ink:#162941;--soft:#5b6e84;--muted:#77889b;--edge:#dee5ec;--accent:#185bba;--blue:#eaf2ff;--teal:#007b70;--pink:#ba4655;--cream:#fff4da;--warm:#8d580d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.6 "Segoe UI","Microsoft YaHei UI","PingFang SC",sans-serif;font-variant-numeric:tabular-nums}
+button,select,input{font:inherit;color:inherit;cursor:pointer}
+button,select{border:1px solid var(--edge);background:white;padding:7px 12px;border-radius:7px;font-weight:500;white-space:nowrap}
+button:hover,select:hover{border-color:var(--accent);color:var(--accent)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #90b9ef;outline-offset:1px}
+button:disabled{opacity:.4;cursor:default}
+button.primary{background:var(--accent);color:white;border-color:var(--accent)}
+button.primary:hover{background:#134b9a}
+[hidden]{display:none!important}
+h1,h2,h3,p{margin:0}
+a{color:var(--accent);text-decoration:underline;text-underline-offset:4px}
+small,.quiet{color:var(--soft);font-size:12px}
+.wrap{max-width:1270px;margin:auto;padding:0 clamp(14px,3.4vw,54px)}
+header{background:#112942;color:white}
+.head,.brand,.tabs,.row,.filters,.actions,.track{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.head,.row{justify-content:space-between}
+.head{min-height:68px;padding-top:10px;padding-bottom:10px}
+.brand{gap:10px;font-size:17px;font-weight:650;letter-spacing:.3px}
+.brand small{color:#b5c6db;border-left:1px solid #617187;padding-left:12px;font-weight:400}
+.tabs{gap:4px}
+.tabs button{border-color:transparent;background:transparent;color:#c1d2e7;padding:7px 18px}
+.tabs button[aria-pressed=true]{background:#294665;color:white}
+.tabs button:hover{color:white;background:#213d5d}
+main{padding-bottom:28px}
+.lead{margin:24px 0 16px;align-items:flex-end}
+h1{font-size:clamp(24px,3vw,32px);font-weight:680;letter-spacing:-.6px;line-height:1.35}
+h2{font-size:17px;letter-spacing:-.1px}
+h3{font-size:14px}
+.subtitle{font-size:13px;margin-top:6px;color:var(--soft)}
+.tag{display:inline-block;color:#295790;background:#e3ecfa;border:1px solid #d3e0f2;border-radius:5px;padding:4px 9px;font-size:12px}
+.filters{gap:9px 14px;margin:16px 0;align-items:end}
+.filters label{display:grid;gap:4px;font-size:12px;color:var(--soft)}
+.filters select{font-size:14px;color:var(--ink);min-width:106px}
+.filters .grow{flex:1;min-width:180px;max-width:425px}
+.filters .grow select{width:100%}
+.card{background:white;border:1px solid var(--edge);border-radius:13px;padding:20px 22px;box-shadow:0 2px 4px #223a5a03;min-width:0}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin-bottom:15px}
+.metrics .card{padding:15px 19px}
+.metric span{font-size:13px;color:var(--soft)}
+.metric b{display:block;font:650 31px/1.5 "Segoe UI","Microsoft YaHei UI",sans-serif;letter-spacing:-.9px}
+.metric small{display:block;line-height:1.5}
+.metric:first-child b{color:var(--accent)}
+#summary .row .quiet{max-width:600px}
+.tableWrap{overflow-x:auto}
+table{width:100%;text-align:right;border-collapse:collapse;font-size:14px;margin-top:10px;white-space:nowrap}
+th,td{padding:11px 12px;border-bottom:1px solid var(--edge)}
+th{font-size:12px;color:var(--soft);font-weight:500}
+th:first-child,td:first-child{text-align:left}
+tr:last-child td{border-bottom:none}
+td button{border:0;background:none;padding:0;text-align:left;font-weight:600}
+td:first-child small{display:block;font-size:11px}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:#f4f8fe}
+tbody tr.current{background:#edf4ff}
+tr.current td:first-child{box-shadow:inset 3px 0 var(--accent)}
+tr.current td button{color:var(--accent)}
+.numb{font-weight:650}
+.meter{height:4px;width:100%;background:#e3ebf3;border-radius:4px;margin-top:5px;overflow:hidden}
+.meter i{display:block;height:100%;background:#558bd8;border-radius:4px}
+.cover i{background:#63ad9e}
+.notes{padding:12px 15px;background:#f5f8fb;border-radius:7px;font-size:13px;color:#41566e;margin-top:12px}
+.notes b{color:var(--ink)}
+.notes.warn{color:var(--warm);background:var(--cream)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-top:15px}
+.details p,.card p.copy{font-size:13px;color:var(--soft);margin-top:8px;line-height:1.8}
+.lag{display:grid;grid-template-columns:95px 1fr 65px;align-items:center;gap:10px;margin:12px 0;font-size:13px}
+.lag .meter{height:11px;margin:0;background:#edf2f6}
+.lag b{text-align:right}
+.lag i{background:#8799af}
+.lag.chosen i{background:var(--accent)}
+footer{padding:20px 0 35px;display:flex;gap:14px;justify-content:space-between;flex-wrap:wrap;color:var(--soft);font-size:12px}
+footer a{margin-right:15px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(290px,330px);gap:15px}
+#candles{width:100%;height:360px;display:block;touch-action:pan-y}
+.tape{display:flex;align-items:center;gap:8px;color:var(--soft);font-size:12px;flex-wrap:wrap;margin-top:7px}
+.tape b{font:600 13px "Segoe UI";color:var(--ink);margin-right:4px}
+.actions{gap:7px;margin-top:12px}
+.actions button{font-size:13px}
+.track{gap:8px}
+.track input{flex:1;accent-color:var(--accent)}
+.track span{font-size:12px;color:var(--soft)}
+#events{max-height:352px;overflow:auto;display:flex;flex-direction:column;gap:3px}
+.tick{padding:10px 0;border-bottom:1px solid var(--edge);font-size:13px}
+.tick:last-child{border-bottom:none}
+.tick .row{gap:2px}
+.tick p{color:var(--soft);font-size:12px;margin-top:3px}
+.ok{color:var(--teal)}.bad{color:var(--pink)}
+.status{font-size:13px;color:var(--accent);background:var(--blue);padding:5px 9px;border-radius:6px}
+.status.ok{background:#e4f5ee;color:var(--teal)}
+.status.bad{background:#fbeaec;color:var(--pink)}
+#caseKey{overflow-wrap:anywhere}
+#move,#explain{font-size:13px}
+#explain{line-height:1.8}
+#caseNum{color:var(--soft);font-size:13px}
+#empty{text-align:center;padding:42px}
+@media(max-width:950px){
+ .grid{grid-template-columns:1fr}.pair{grid-template-columns:1fr}.metric b{font-size:26px}.card{padding:17px 15px}
+ .metrics .card{padding:12px 14px} .metrics{gap:8px}.grid #events{max-height:none}
+}
+@media(max-width:710px){
+ .metrics{grid-template-columns:1fr 1fr}.head{gap:6px}.head .brand small{display:none}
+ .tabs button{padding:5px 10px;font-size:13px}.brand{font-size:15px}
+ .filters{gap:8px}.filters label{flex:1}.filters select{min-width:0;width:100%;padding:6px 9px}
+ #candles{height:285px}.lead{margin-top:17px}.card{padding:14px 11px}.actions button{padding:6px 9px}
+ .lag{grid-template-columns:80px 1fr 56px;gap:6px}th,td{padding:10px 9px}td:first-child,th:first-child{position:sticky;left:0;background:white}
+ tr.current td:first-child{background:#edf4ff}.row{gap:7px}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap head">
+  <div class="brand"><svg viewBox="0 0 32 32" width="30" height="30" fill="none" aria-hidden="true"><path stroke="#82ade8" stroke-width="1.8" d="M6 7v19M16 12v18M26 1v20"/><path stroke="#a6c7ef" stroke-width="5" d="M6 10v10M16 17v9"/><path stroke="#65dcc4" stroke-width="5" d="M26 5v11"/></svg>缠论买卖点 <small>XY 交易研究台　·　chan-1.0</small></div>
+  <div class="tabs"><button id="resultTab" aria-pressed="true">验证结果</button><button id="replayTab" aria-pressed="false">逐根回放</button></div>
+</div></header>
+<main class="wrap">
+<section id="summary">
+  <div class="lead row"><div><h1>预判能早多少，能保留多少</h1><p class="subtitle" id="range"></p></div>
+    <button class="primary" id="openReplay">回放留段五分钟案例　→</button></div>
+  <div class="filters">
+    <label>数据区间<select id="segment"><option>最终留段</option><option>选型复核</option><option>开发</option></select></label>
+    <label>周期<select id="tf"><option value="5">5 分钟</option><option value="1">1 分钟</option><option value="15">15 分钟</option><option value="30">30 分钟</option><option value="60">1 小时</option><option value="240">4 小时</option><option value="1440">日线</option></select></label>
+    <label>合约<select id="asset"><option>双币</option><option>BTC</option><option>ETH</option></select></label>
+    <label>买卖点<select id="kind"><option>全部</option><option>一类</option><option>二类</option><option>类二</option><option>三类</option></select></label>
+    <label>方向<select id="side"><option>双向</option><option>买</option><option>卖</option></select></label>
+    <button id="reset">恢复默认</button>
+  </div>
+  <div id="metrics" class="metrics"></div>
+  <div class="card">
+    <div class="row"><h2>同一套严格笔，五种观察时点</h2><span class="quiet">选择任意一行查看该方案的覆盖与延迟</span></div>
+    <div class="tableWrap"><table>
+      <thead><tr><th>方案</th><th>命中 / 提示</th><th>原极值确认率</th><th>严格点覆盖</th><th>命中中位提前</th><th>六根顺向</th><th>顺向先达 1 ATR</th></tr></thead>
+      <tbody id="modes"></tbody>
+    </table></div>
+    <div class="notes" id="explain"></div>
+  </div>
+  <div class="pair">
+    <article class="card"><h2>全部严格点的提示延迟</h2><div id="delay"></div><p class="copy" id="fallback"></p></article>
+    <article class="card details"><h2>怎么理解命中</h2>
+      <p>每个信号编号、每一层只记首次提示。48 根内必须同腿、同类、同方向、同一跟随层级、同一极值与价格，且中途未撤销。变更后的端点单独记账。</p>
+      <p>六根顺向按次根开盘到第六根收盘，卖点反向。先达在 12 根内比较 ±1 ATR，同柱双触记不利。允许事件重叠，不计交易成本。结构确认率不代表交易胜率。</p>
+      <p>覆盖率以当段所有正式点为分母，包含尾端已知结果。快速提示不改变正式确认时间。两段用于筛选，最后一段只作固定规则验证。</p>
+    </article>
+  </div>
+</section>
+<section id="replay" hidden>
+  <div class="lead row"><div><h1>五分钟买卖点回放</h1><p class="subtitle">最终留段 · OKX 永续 · 时间为北京时间 · 左右方向键逐根推进</p></div>
+    <button id="misses">查看快验失效案例</button></div>
+  <div class="filters">
+    <label>提示阶段<select id="stage"><option value="8">快验</option><option value="4">精选预判</option><option value="2">首报增强</option><option value="1">原始首报</option><option value="16">回踩观察</option></select></label>
+    <label>币种<select id="coin"><option>双币</option><option>BTC</option><option>ETH</option></select></label>
+    <label>点型<select id="pattern"><option>全部</option><option>一类</option><option>二类</option><option>类二</option><option>三类</option></select></label>
+    <label>方向<select id="dir"><option>双向</option><option>买</option><option>卖</option></select></label>
+    <label>事后筛选<select id="result"><option value="all">全部</option><option value="0">未命中</option><option value="1">命中</option></select></label>
+    <label class="grow">提示收盘<select id="case"></select></label>
+  </div>
+  <div class="row" style="margin:12px 0"><span id="caseNum"></span><div class="actions" style="margin:0"><button id="earlier">较早一例</button><button id="later">较晚一例</button></div></div>
+  <div id="empty" class="card" hidden>这组没有满 48 根的提示。请放宽筛选条件。</div>
+  <div class="grid" id="viewer">
+    <div class="card">
+      <div class="row"><h2 id="chartTitle"></h2><span class="tag" id="now"></span></div>
+      <div class="tape" id="tape"></div>
+      <canvas id="candles" aria-label="截至当前回放收盘的五分钟 K 线"></canvas>
+      <div class="track"><span>发出时</span><input type="range" id="clock" min="0" max="48" value="0" aria-label="提示后根数"><span>48 根</span></div>
+      <div class="actions"><button id="start">回到提示</button><button id="prev">上一根</button><button id="play" class="primary">播放</button><button id="next">下一根</button><button id="sixth">第 6 根</button><button id="end">第 48 根</button></div>
+      <p class="copy" id="legend">蓝色圆点标记提示收盘，虚线标记提示采用的极值价。横向位置按当前时钟移动，价格轴只用已经出现的价格。</p>
+    </div>
+    <aside class="card">
+      <div class="row"><h2 id="version">当时记录</h2><span id="status" class="status" aria-live="polite"></span></div>
+      <div id="events"></div><p class="notes" id="move"></p>
+      <p class="copy" id="caseKey"></p>
+    </aside>
+  </div>
+  <p class="notes">此处按原始收盘逐根展示同一编号，换版保留旧记录。结果筛选使用事后标签，回放时间线只展示当时已发生的变化。页面不连接交易账户。</p>
+</section>
+<footer>
+  <div><a href="验证结论.md">验证结论</a><a href="统计/各周期汇总.csv">周期汇总</a><a href="统计/逐次提示_5m.csv">逐次提示</a><a href="统计/同编号配对.csv">同编号配对</a><a href="02_冻结规则.md">冻结规则</a></div>
+  <span>固定历史行情 · 研究用数据 · 无成交模拟</span>
+</footer>
+</main>
+<script type="application/json" id="payload">__DATA__</script>
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+const data=JSON.parse($('payload').textContent)
+const {summary,candles,events,cases,origin}=data
+const modes=['原始首报','首报增强','精选预判','快验','回踩观察']
+const notes=[
+  '每一编号最初在收盘仍有效的候选。后续即使改到正确极值，也不给这次首报补记命中。',
+  '只在首报当刻筛选，收盘已向提示方向离开极值至少 1.5 ATR。未入选的首报不会在后面补发增强。',
+  '反向标准 K 线跨距至少为 4，越过分型邻域并保持区间极值。若类二试算成笔会切断上级回试，则不提示。',
+  '精选条件下距极值至少 2.5 ATR，或反向分型初现、当前区间分离且距极值至少 1.25 ATR。仍有失效可能。',
+  '研究子组。反向跨距和突破已出现，本版顺向极值回落至少 1.5 ATR，仍距结构价至少 1 ATR。未作为方向信号启用。'
+]
+const dateRanges={'开发':'2025-12-01 至 2026-06-01','选型复核':'2026-06-01 至 2026-09-01','最终留段':'2026-09-01 至 2026-12-26 02:55'}
+const value=(v,n=1,unit='')=>v==null?'—':v.toFixed(n).replace(/\.0+$/,'')+unit
+const pct=v=>value(v,2,'%')
+const bars=v=>value(v,1,' 根')
+const dates=t=>new Date(origin+300000*t+28800000).toISOString().slice(0,16).replace('T',' ')
+const px=v=>(v/100).toLocaleString('en-US',{maximumFractionDigits:2})
+const meter=(v,cls='')=>`<div class="meter ${cls}"><i style="width:${v??0}%"></i></div>`
+const card=(title,main,sub)=>`<div class="card metric"><span>${title}</span><b>${main}</b><small>${sub}</small></div>`
+let focus=3
+
+const filters=['segment','tf','asset','kind','side']
+function showSummary(){
+  const group=summary[filters.map(x=>$(x).value).join('/')]||{}
+  const current=modes.map(k=>group[k]||[0,0,null,null,null,null,null,0,0,null,null,null,0])
+  const key=modes[focus],a=current[focus],mins=+$('tf').value
+  $('range').textContent=dateRanges[$('segment').value]+' UTC　·　OKX BTC / ETH USDT 永续　·　分段末保留 48 根观察期'
+  $('metrics').innerHTML=[
+    card(key+'确认率',pct(a[2]),a[0]?a[1]+' 个命中，'+(a[0]-a[1])+' 个未中':'本组无成熟提示'),
+    card('命中中位提前',bars(a[4]),a[4]!=null?'相当于 '+value(a[4]*mins,1)+' 分钟':'暂时没有命中'),
+    card('严格点提前覆盖',pct(a[3]),(a[8]||0)+' / '+(a[7]||0)+' 个正式点'),
+    card('六根价格顺向',pct(a[5]),'从提示后下一根开盘算起')
+  ].join('')
+  $('modes').innerHTML=current.map((r,i)=>`<tr data-mode="${i}" class="${i===focus?'current':''}">
+      <td><button aria-pressed="${i===focus}">${modes[i]}</button>${i===4?'<small>仅研究</small>':''}</td>
+      <td>${r[1]} / ${r[0]}</td><td class="numb">${pct(r[2])}${meter(r[2])}</td>
+      <td>${pct(r[3])}${meter(r[3],'cover')}</td><td>${bars(r[4])}</td><td>${pct(r[5])}</td><td>${pct(r[13])}</td></tr>`).join('')
+  $('modes').querySelectorAll('tr').forEach(el=>el.onclick=()=>{focus=+el.dataset.mode;showSummary()})
+  $('explain').className='notes'+(a[0]<30?' warn':'')
+  $('explain').innerHTML=`<b>${key}</b>　${notes[focus]} 本组另有 ${a[12]||0} 条提示未满 48 根。${a[0]<30?'<b>样本不足 30 条，只列观察值。</b>':''}`
+  const width=Math.max(a[9]||0, a[10]||0,1)
+  $('delay').innerHTML=[['严格确认',a[9]],['含未提前点',a[10]]].map(([k,v],j)=>`<div class="lag ${j?'chosen':''}"><span>${k}</span>${meter(v*100/width)}<b>${bars(v)}</b></div>`).join('')
+  $('fallback').textContent=a[7]?`从极值柱收盘起算。按${key}实际发出时间计，未提前的 ${a[7]-a[8]} 个点按严格时刻计。上方为各自中位数，全体正式点逐点配对后平均提前 ${value(a[11],2)} 根。${a[0]-a[1]} 次未命中单独计入提示准确率。`:'本组暂无正式确认。'
+}
+for(const k of filters)$(k).onchange=showSummary
+$('reset').onclick=()=>{filters.forEach(k=>$(k).selectedIndex=0);focus=3;showSummary()}
+
+let pool=[],active=null,handle=null
+const caseFilters=['stage','coin','pattern','dir','result']
+const label=bit=>modes[Math.log2(bit)]
+function stop(){
+  clearTimeout(handle);handle=null;$('play').textContent='播放'
+}
+function setTab(isReplay){
+  stop()
+  $('summary').hidden=isReplay;$('replay').hidden=!isReplay
+  $('resultTab').setAttribute('aria-pressed',!isReplay);$('replayTab').setAttribute('aria-pressed',isReplay)
+  if(isReplay){if(active)render();else fill()}
+  window.scrollTo(0,0)
+}
+$('resultTab').onclick=()=>setTab(false)
+$('replayTab').onclick=()=>setTab(true)
+$('openReplay').onclick=()=>{
+  $('stage').value=1<<focus
+  $('coin').value=$('asset').value;$('pattern').value=$('kind').value;$('dir').value=$('side').value
+  $('result').value='all'
+  active=null;setTab(true)
+}
+function fill(){
+  stop()
+  const [stage,market,kind,side,outcome]=caseFilters.map(k=>$(k).value)
+  pool=cases.filter(([t,key,m,name,s,flags,v,hit])=>{
+    const p=name.slice(0,-1)
+    return flags & +stage && (market==='双币'||m===market) && (kind==='全部'||kind===(p==='类二'?p:p+'类')) &&
+      (side==='双向'||name.endsWith(side)) && (outcome==='all'||String(hit)===outcome)
+  })
+  $('case').innerHTML=pool.map(([t,key,m,n,s,flags,v],i)=>`<option value="${i}">${dates(t).slice(5)}　${m} ${n} v${v}</option>`).join('')
+  $('case').disabled=!pool.length
+  choose(0)
+}
+caseFilters.forEach(k=>$(k).onchange=fill)
+$('misses').onclick=()=>{caseFilters.forEach(k=>$(k).selectedIndex=0);$('result').value='0';fill()}
+function choose(i){
+  stop()
+  active=pool[i]
+  $('viewer').hidden=!active;$('empty').hidden=!!active
+  $('earlier').disabled=i>=pool.length-1;$('later').disabled=i<=0
+  $('caseNum').textContent=(pool.length?`第 ${i+1} / ${pool.length} 例　·　`:'')+($('result').value==='all'?'不按结果筛选':'已按事后结果筛选')
+  if(!active)return
+  $('case').selectedIndex=i
+  $('clock').value=0;render()
+}
+$('case').onchange=e=>choose(+e.target.value)
+$('earlier').onclick=()=>choose($('case').selectedIndex+1)
+$('later').onclick=()=>choose($('case').selectedIndex-1)
+function go(t){
+  stop();$('clock').value=Math.min(48,Math.max(0,t));render()
+}
+$('start').onclick=()=>go(0);$('end').onclick=()=>go(48);$('sixth').onclick=()=>go(6)
+$('prev').onclick=()=>go(+$('clock').value-1);$('next').onclick=()=>go(+$('clock').value+1)
+$('clock').oninput=e=>go(+e.target.value)
+$('play').onclick=()=>{
+  if(handle){stop();return}
+  if(+$('clock').value===48)go(0)
+  $('play').textContent='暂停'
+  function advance(){
+    $('clock').value=+$('clock').value+1;render()
+    if(+$('clock').value<48)handle=setTimeout(advance,650);else stop()
+  }
+  handle=setTimeout(advance,520)
+}
+window.addEventListener('keydown',e=>{
+  if(!active || $('replay').hidden || /INPUT|SELECT/.test(e.target.tagName) || e.ctrlKey || e.altKey || e.metaKey)return
+  if(['ArrowLeft','ArrowRight'].includes(e.key)){
+    e.preventDefault();go(+$('clock').value+(e.key==='ArrowLeft'?-1:1))
+  }
+})
+function eventMarkup(e){
+  const [t,phase,v,age,p,span,move,opp,ok]=e
+  if(phase===-1){
+    const good=age==='原极值确认'
+    return `<div class="tick"><div class="row"><b class="${good?'ok':'bad'}">v${v} · ${age}</b><small>${dates(t).slice(5)}</small></div>
+      <p>${e[4]} · 收盘 ${px(candles[active[2]][t][3])}</p></div>`
+  }
+  const stages=[1,2,4,8,16].filter(bit=>bit&phase).map(label).join(' / ')||'有效修订'
+  const hint=ok?(opp?'反向分型初现':phase&12?'反向延伸':'候选仍有效'):'未通过结构检查'
+  return `<div class="tick"><div class="row"><b>v${v} · ${stages}</b><small>${dates(t).slice(5)}</small></div>
+    <p>极值 ${px(p)}　收盘 ${px(candles[active[2]][t][3])}<br>跨距 ${span}　离开 ${value(move,2)} ATR　${hint}</p></div>`
+}
+function render(){
+  if(!active||$('replay').hidden)return
+  const [anchor,key,market,name,side,flags,v]=active
+  const stage=+$('stage').value,offset=+$('clock').value,now=anchor+offset
+  const bars=candles[market],thisBar=bars[now]
+  const visible=events[key].filter(e=>e[0]<=now)
+  const originEvent=visible.find(e=>e[0]===anchor && e[1]>0 && (e[1]&stage) && e[2]===v)
+  const resolved=visible.find(e=>e[0]>anchor && e[1]===-1 && e[2]===v)
+  const hit=resolved && resolved[3]==='原极值确认'
+  $('prev').disabled=offset===0;$('next').disabled=offset===48
+  $('chartTitle').textContent=`${market} / USDT　${name} · ${label(stage)} v${v}`
+  $('now').textContent=dates(now)+'　+'+offset+' 根'
+  $('tape').innerHTML=thisBar.map((k,i)=>`<span>${'开高低收'[i]} <b>${px(k)}</b></span>`).join('')+`<span>距提示 ${offset*5} 分钟</span>`
+  $('status').textContent=hit?'命中 · 早 '+(resolved[0]-anchor)+' 根':resolved?resolved[3]:offset===48?'48 根超时':'待确认'
+  $('status').className='status '+(hit?'ok':resolved||offset===48?'bad':'')
+  $('version').textContent='跟踪 v'+v
+  $('events').innerHTML=visible.slice().reverse().map(eventMarkup).join('')
+  $('events').scrollTop=0
+  $('caseKey').textContent='信号编号　'+key.split('~')[0]+'　跟随层级 '+key.split('~')[1]
+  if(offset<6)$('move').textContent='六根价格变化还需 '+(6-offset)+' 根收盘。'
+  else{
+    const change=side*(bars[anchor+6][3]/bars[anchor+1][0]-1)*100
+    $('move').innerHTML=`六根方向变化 <b class="${change>=0?'ok':'bad'}">${change>0?'+':''}${value(change,3,'%')}</b><br>${px(bars[anchor+1][0])} → ${px(bars[anchor+6][3])} · ${side>0?'买点':'卖点取反'}`
+  }
+  plot(bars,anchor,now,originEvent,resolved)
+}
+
+function plot(series,anchor,now,signal,end){
+  const canvas=$('candles'),w=canvas.clientWidth,h=canvas.clientHeight,dpr=window.devicePixelRatio||1
+  if(!w||!h)return
+  canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)
+  const c=canvas.getContext('2d');c.scale(dpr,dpr)
+  const count=w>640?80:w>430?66:56
+  const first=now-count+1,visible=series.slice(first,now+1)
+  const top=38,bottom=h-30,right=w-67,step=(right-8)/(count+1)
+  const max=Math.max(signal[4],...visible.map(row=>row[1])),min=Math.min(signal[4],...visible.map(row=>row[2]))
+  const margin=Math.max(1,(max-min)*.1),range=max-min+2*margin
+  const x=t=>8+step*(t-first+.5),y=p=>bottom-(p-min+margin)*(bottom-top)/range
+  const line=(x1,y1,x2,y2,color,width=1,dash=[])=>{
+    c.strokeStyle=color;c.lineWidth=width;c.setLineDash(dash);c.beginPath()
+    c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();c.setLineDash([])
+  }
+  const text=(s,x1,y1,col='#66798d',align='left',font='12px "Segoe UI","Microsoft YaHei UI"')=>{
+    c.fillStyle=col;c.textAlign=align;c.font=font;c.fillText(s,x1,y1)
+  }
+  for(let j=0;j<=5;j++){
+    const row=top+j*(bottom-top)/5
+    line(4,row,right,row,'#e3e9ef')
+    text(px(max+margin-range*j/5),w-1,row+4,'#6a7f92','right')
+  }
+  const stride=Math.ceil(70/step)
+  for(let j=now;j>=first;j-=stride){
+    if(x(j)<19)continue
+    text(dates(j).slice(-5),x(j),h-7,'#6a7f92','center')
+  }
+  const color='#185bba'
+  line(x(anchor),top-9,x(anchor),bottom,color,1.1,[3,4])
+  line(x(anchor),y(signal[4]),right,y(signal[4]),'#a67520',1.1,[4,3])
+  visible.forEach(([o,hi,lo,cl],i)=>{
+    const X=x(first+i),ink=cl>=o?'#078877':'#cb4b5c',bw=Math.max(1,step*.67)
+    line(X,y(hi),X,y(lo),ink)
+    c.fillStyle=ink;c.fillRect(X-bw/2,Math.min(y(o),y(cl)),bw,Math.max(1.3,Math.abs(y(o)-y(cl))))
+  })
+  const pin=(t,col,r)=>{
+    c.beginPath();c.arc(x(t),y(series[t][3]),r,0,2*Math.PI)
+    c.fillStyle=col;c.fill();c.strokeStyle='white';c.lineWidth=1.4;c.stroke()
+  }
+  pin(anchor,color,5)
+  const cap=t=>Math.max(24,Math.min(right-24,x(t)))
+  text('提示',cap(anchor),21,color,'center','600 12px "Microsoft YaHei UI"')
+  if(end){
+    const j=end[0],ink=end[3]==='原极值确认'?'#007b70':'#ba4655'
+    pin(j,ink,4.5)
+    const by=y(series[j][3]),topside=by>(bottom+top)/2,ty=topside?top+16:bottom-5
+    line(x(j),by+(topside?-6:6),cap(j),ty+(topside?4:-14),ink,1,[2,3])
+    text(end[3]==='原极值确认'?'确认':'失效',cap(j),ty,ink,'center','600 12px "Microsoft YaHei UI"')
+  }
+}
+window.addEventListener('resize',()=>{if(!$('replay').hidden)render()})
+showSummary()
+</script>
+</body>
+</html>

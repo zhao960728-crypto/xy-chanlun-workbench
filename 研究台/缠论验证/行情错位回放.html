@@ -1,0 +1,721 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>缠论 · 分型与行情回放</title>
+<style>
+:root{--fg:#172e35;--ink:#112d34;--sub:#64767d;--line:#e1e7e7;--bg:#f3f6f5;--a:#006a60;--pale:#e6f4f0;--neg:#a24134;--hot:#ac6032;--cool:#326783;--m:ui-monospace,Consolas,'Microsoft YaHei UI',monospace;font-family:'Segoe UI','Microsoft YaHei UI','PingFang SC',sans-serif;color:var(--fg);background:var(--bg);font-variant-numeric:tabular-nums}
+*{box-sizing:border-box}
+body,h1,h2,h3,p{margin:0}
+body{font-size:14px}
+button,select,input{font:inherit;color:inherit}
+button,select{cursor:pointer;min-height:34px;padding:6px 12px;border:1px solid #d7dfdf;border-radius:7px;background:#fff;max-width:100%}
+button:hover,select:hover{border-color:var(--a);color:var(--a)}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #e89838;outline-offset:2px}
+button:disabled{opacity:.42;cursor:default}
+button.primary{background:var(--a);color:#fff;border-color:var(--a);font-weight:600;padding-inline:17px}
+button.primary:not(:disabled):hover{background:#00554e}
+[hidden]{display:none!important}
+header{border-bottom:1px solid #d8e1e0;background:#fff}
+.wrap{width:min(1220px,95%);margin:0 auto}
+header .wrap,.row,.between,.tabs,.buttons,.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header .wrap{height:60px;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:650}
+.brand svg{width:30px}
+.pipe{width:1px;height:15px;background:#ccd8d7;margin-inline:4px}
+.light,.sub,p,small{color:var(--sub);font-size:12px;line-height:1.75;font-weight:400}
+.badge{background:var(--pale);color:var(--a);font-size:12px;border-radius:5px;padding:4px 8px}
+main{padding-bottom:32px}
+h1{font-size:clamp(22px,3vw,30px);letter-spacing:-.03em;line-height:1.36}
+h2{font-size:17px;line-height:1.6;font-weight:650}
+h3{font-size:14px;line-height:1.5}
+.heading{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:23px 2px 17px}
+.heading p{margin-top:3px;font-size:13px}
+.between{justify-content:space-between}
+.tabs{gap:2px;border:1px solid var(--line);padding:3px;background:#edf2f1;border-radius:8px}
+.tabs button{border:none;border-radius:6px;background:transparent;font-size:13px;padding:6px 13px;min-height:30px;color:#596f74}
+.tabs button.active{color:var(--a);background:white;font-weight:650;box-shadow:0 1px 4px #1337381a}
+.panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 20px;min-width:0}
+.filters{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:11px 14px}
+.filters label{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--sub)}
+.filters select{color:var(--fg);font-size:13px}
+.grid{display:grid;gap:14px}
+.kpis{grid-template-columns:repeat(4,1fr);margin:14px 0}
+.kpi{padding:16px 19px}
+.kpi label{color:var(--sub);font-weight:500;font-size:13px}
+.kpi strong{display:block;font-size:29px;font-weight:650;letter-spacing:-.03em;line-height:1.4;margin:3px 0}
+.kpi.big{background:var(--ink);color:white;border-color:var(--ink)}
+.kpi.big small,.kpi.big label{color:#cddee0}
+.kpi.big strong{color:#acf3db}
+.pos{color:var(--a)}
+.neg{color:var(--neg)}
+.columns{grid-template-columns:minmax(0,1.48fr) minmax(0,1fr);align-items:start}
+.state-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.state-cards button{font-size:12px;text-align:left;min-width:0;background:#f9fbfa;padding:9px 12px}
+.state-cards button.active{background:#e8f5f2;color:var(--a);border-color:#69a99e}
+.state-cards b{display:block;font-size:19px;margin:3px 0 1px;font-weight:600}
+.state-cards small{display:block;line-height:1.45}
+.state-heading{margin-top:17px}
+.state-heading p{font-size:11.5px}
+#linked{margin-top:14px}
+#linked td{font-size:12px}
+#linked td small{display:block;margin:0}
+#history{margin-top:16px}
+#history h3{margin-bottom:5px}
+#history th,#history td{font-size:12px}
+#history small{display:block;font-size:11px;margin:0}
+#history td:first-child{white-space:normal}
+@media(max-width:500px){#history th,#history td{padding:6px 3px;font-size:11.5px}}
+.stack{display:grid;gap:14px;min-width:0}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:9px 8px;text-align:right;border-bottom:1px solid #e9eeee;white-space:nowrap}
+th{font-size:12px;font-weight:450;color:var(--sub);background:#f6f8f8}
+th:first-child,td:first-child{text-align:left}
+td small{font-size:11px;margin-left:6px}
+tr:last-child td{border-bottom:none}
+#types tr.current{background:#eff8f5}
+#types tbody tr:hover{background:#f1f7f6}
+td button.flat{color:var(--a);background:none;border:none;font-weight:600;padding:2px 4px;min-height:24px}
+td button.flat:hover{text-decoration:underline}
+td.num{font-weight:600}
+td .meter{display:inline-grid;grid-template-columns:64px 52px;gap:6px;align-items:center;justify-content:end}
+.track{background:linear-gradient(to right,transparent 49%,#c1cdcc 49% 51%,transparent 51%),#edf1f0;height:6px;border-radius:2px}
+.track i{display:block;background:#359589;height:100%;border-radius:2px}
+.track i.weak{background:#98a9b2}
+.scroller{overflow-x:auto;overscroll-behavior-x:contain}
+#types{margin-top:12px}
+.footnote{padding-top:9px}
+.tip{font-size:13px;line-height:1.75;color:#425e62;background:#eff5f3;border-radius:7px;padding:10px 12px;margin-top:10px}
+.tip b{color:var(--a)}
+#phaseGraph{width:100%;height:auto;display:block;font-size:11px;margin-top:6px}
+#phase .sub{margin-top:4px}
+#phase .tip{font-size:12px}
+.note{padding-bottom:4px}
+#grade{margin-top:8px}
+#grade .selected{font-weight:650;background:var(--pale)}
+#grade td{font-size:12px;padding-block:8px}
+#grade td:first-child{font-weight:550}
+#grade small{display:block;margin:0}
+#grade button{font-weight:550;font-size:12px;padding:0;min-height:21px}
+details{margin-top:14px}
+details p{font-size:13px;max-width:95ch;margin-top:8px}
+summary{cursor:pointer;color:var(--a);font-weight:600}
+footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin:16px 0 6px;color:var(--sub);font-size:12px}
+.fail{max-width:640px;margin:50px auto;white-space:pre-line}
+#back{border-color:transparent;background:transparent;font-weight:600;padding-left:0}
+#casePick{font-size:13px;max-width:100%;min-width:0;flex:1}
+#caseNo{font-family:var(--m);font-size:12px;color:var(--sub)}
+.session{padding:11px 13px;display:flex;align-items:center;gap:8px;margin-bottom:13px}
+.timeline{display:flex;align-items:stretch;margin-bottom:14px;gap:12px}
+.timeline .panel{flex:1;min-width:0;padding-block:12px}
+.timeline strong{font-size:18px;line-height:1.65;display:block;overflow-wrap:anywhere}
+.timeline small{display:block}
+.chartbox{min-width:0}
+#tape{display:block;width:100%;height:330px;user-select:none;margin:12px 0 4px}
+#barText{min-height:23px;font-size:12px;color:var(--sub);font-family:var(--m)}
+.buttons{gap:6px;margin-top:10px}
+.buttons button{font-size:13px}
+input[type=range]{accent-color:var(--a);width:100%;cursor:ew-resize}
+#cursorLabel{color:var(--a);font-family:var(--m);font-size:13px}
+#eventNote{overflow-wrap:anywhere}
+#evidence{margin-top:10px;font-size:13px;border-left:3px solid #68b6a6;padding-left:11px;color:#45636a;line-height:1.85}
+#compare table td{height:38px}
+#compare small{display:block;margin-left:0}
+#compare .zero{background:#f1f7f5}
+#peerStrip{display:block;width:100%;height:133px;margin:9px 0 2px}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:11px;color:var(--sub)}
+.legend i{display:inline-block;vertical-align:middle;width:13px;height:3px;border-radius:4px;margin-right:4px}
+button.time{color:var(--a);background:transparent;border:none;min-height:26px;padding:3px}
+@media(max-width:1000px){
+ .columns{grid-template-columns:1fr}
+ .rightcol{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .filters{justify-content:start}
+ .panel{padding:15px}
+ .kpi strong{font-size:25px}
+ .kpis,.timeline{gap:9px}
+ .timeline .panel{padding-inline:12px}
+ .timeline strong{font-size:16px}
+}
+@media(max-width:770px){
+ .rightcol{grid-template-columns:1fr}
+ .timeline,.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #types td,#types th{padding:7px 5px;font-size:12px}
+ header .sub{display:none}
+ .session{flex-wrap:wrap;gap:6px}
+ .session select{min-width:100%!important;order:4}
+ .session #caseNo{margin-right:auto}
+ td .meter{grid-template-columns:auto}
+ .track{display:none}
+ .heading{padding-top:17px}
+ .panel{padding:13px}
+ .filters{gap:7px}
+ .filters label{font-size:0;gap:0}
+ .filters .tabs{flex:1 0 100%;flex-wrap:nowrap}
+ .tabs button{font-size:12px;padding-inline:10px}
+ .filters .tabs button{flex:1;padding-inline:2px}
+ #tape{height:270px}
+ header .wrap{height:54px}
+ .brand{font-size:13px;gap:7px}
+ .kpi small{display:block;font-size:11px}
+ .kpi strong{font-size:23px}
+}
+@media(max-width:525px){
+ .wrap{width:94%}
+ .panel{padding:12px 10px}
+ .kpis,.grid,.timeline{gap:8px}
+ .kpi strong{font-size:22px}
+ .kpi label,.sub,.light{font-size:11.5px}
+ h2{font-size:15px}
+ #types td small{display:block;margin-left:0}
+ #types td,#types th{padding-inline:3px}
+ .filters select{padding:6px 5px;font-size:12px}
+ .filters label{flex:1;min-width:0}
+ .filters .primary{width:100%}
+ .state-cards button{padding:7px 6px}
+ .state-cards b{font-size:17px}
+ .state-cards small{font-size:11px}
+ .filters select{width:100%}
+ .buttons button{font-size:12px;padding:5px 8px}
+ .brand .pipe,.brand .light{display:none}
+ .timeline strong{font-size:15px}
+ #caseNo{font-size:11px}
+}
+</style></head>
+
+<body>
+<header><div class="wrap">
+<div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#12363c"/><path d="M5 21L12 10L18 19L27 8M6 25H25" fill="none" stroke="#9de8ce" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="18" cy="19" r="2.5" fill="#fff"/></svg>XY 交易研究台<span class="pipe"></span><span class="light">盘面研究　/　缠论</span></div>
+<div class="row"><small class="sub">BTC · ETH　USDT 永续　5 分钟</small><span class="badge">离线历史回放</span><button id="zone" class="time">显示北京时间</button></div>
+</div></header>
+<main class="wrap">
+<div id="loading" class="panel fail" role="status">正在读取本页内置的历史行情…</div>
+<section id="overview" hidden>
+<div class="heading">
+ <div><h1 id="mainTitle">分型初现后的价格方向</h1><p id="scope"></p></div>
+ <div class="tabs" id="venues" aria-label="交易所"><button data-v="OKX">OKX</button><button data-v="Binance">币安</button></div>
+</div>
+<div class="panel filters">
+ <div class="tabs" id="stages" aria-label="发报层">
+  <button data-s="t">分型初现</button><button data-s="e">反向延伸</button><button data-s="q">全部快验</button><button data-s="s">正式确认</button>
+ </div>
+ <label>分期<select id="period" aria-label="历史区间"><option>近期</option><option>长期</option><option>共同前期</option><option>迁移合并</option><option>12月</option></select></label>
+ <label>行情<select id="regime" aria-label="发报前行情"><option value="全部">全部行情</option><option>上行</option><option>下行</option><option>震荡</option></select></label>
+ <label>分组<select id="group" aria-label="点型或币种">
+ <option value="全部">全部点型</option>
+ <optgroup label="买卖与点型">
+ <option>买点</option><option>卖点</option><option>一类</option><option>一买</option><option>一卖</option><option>二类</option><option>二买</option><option>二卖</option>
+ <option>类二</option><option>类二买</option><option>类二卖</option><option>三类</option><option>三买</option><option>三卖</option></optgroup>
+ <optgroup label="单一币种 · 全部点型"><option>BTC</option><option>ETH</option></optgroup>
+ </select></label>
+ <button id="open" class="primary">逐根回放</button>
+</div>
+<div class="grid kpis" id="kpis" aria-live="polite"></div>
+<div class="grid columns">
+ <article class="panel">
+  <div class="between"><h2>各类买卖点的表现</h2><button class="time" id="clear">全部点型</button></div>
+  <p id="subtitle"></p>
+  <div class="scroller"><table id="types"><thead></thead><tbody></tbody></table></div>
+  <p class="footnote">点选任一买卖点查看它的分组统计。二类与跟随类二分开。顺向率旁为顺向数和满期数，短灰线标在 50%。</p>
+  <div id="diagnosis" class="tip"></div>
+  <div class="between state-heading"><h3 id="zoneHeading">发报前 6 小时</h3><p>选一项查看，重复点击还原</p></div>
+  <div class="state-cards" id="stateCards"></div>
+ </article>
+ <div class="stack rightcol">
+  <article class="panel" id="phase">
+   <div class="between"><h2>换一个五分钟起点</h2><span class="badge" id="phaseTarget"></span></div>
+   <p>用同一批分钟数据重新聚合、重新识别。各列不能相加。</p>
+   <svg id="phaseGraph" viewBox="0 0 408 168" role="img" aria-label="原始及顺延一至四分钟的顺向率"></svg>
+   <div class="tip" id="decomp"></div>
+  </article>
+  <article class="panel">
+   <div class="between"><h2>提前量和覆盖</h2><small id="gradeGroup"></small></div>
+   <div class="scroller"><table id="grade">
+     <thead><tr><th>时点</th><th>六根顺向</th><th>早几根</th><th>提前覆盖</th></tr></thead>
+     <tbody></tbody></table></div>
+   <p class="footnote" id="cross"></p>
+  </article>
+ </div>
+</div>
+<details class="panel" id="method"><summary>如何看这些数字</summary>
+<p>所有统计都是已见历史的回查，不能当成当前信号的成功概率。近期为 2026 年 9 月 1 日至 12 月 25 日，长期为 2021 年初至 2026 年 8 月 31 日。共同前期从 2025 年 12 月开始。迁移合并取 2024 年全年与 2025 年初至 8 月 17 日两段，分段满期。分期边界按 UTC，切换时区只改变显示。</p>
+<p>每个编号和跟随层级只认首次快验。分型初现指首报达到反向分型条件且离开极值至少 1.25 ATR，形态可能在此前就已经出现。反向延伸要求有至少 4 根的标准柱跨距、延伸突破相应区间且离开至少 2.5 ATR。正式确认按自身首次可见的收盘计算。</p>
+<p>发报行情用触发柱之前 73 个连续五分钟收盘，净变动除以 72 次价差平方和的平方根。z 不低于 1 为上行，不高于 −1 为下行，其余或全平为震荡。结构命中要求原极值连续有效并在 48 根内按相同极值、编号和跟随层级正式确认。计价从下一根开盘至第六根收盘，按买涨卖跌，走平未顺向。1 bp 为 0.01%。价格、确认与命中提前中位均取本段内满 48 根的提示，包含后来撤销的预判。</p>
+<p>覆盖的分母为本段正式点，分子为本段内已提前命中的正式点，含虽已确认但尚未满 48 根的早报。价格与原极值命中按早报行情分组，覆盖按正式点行情分组。全体平均提前把未覆盖记为 0。两个提前分支互斥。覆盖和六根价格的分母不同。</p>
+<p>错开一至四分钟重新聚合后，若同币、同买卖点、同跟随层、同极值价、极值所在五分钟桶重叠且发报相差至多 4 分钟，便按时间最近一对一配对。贡献用原始分母。差值为原始减四个偏移的等权平均，区间用两币与全部相位同周共同重抽 10,000 次。少于 8 周不显示区间。未作全体尝试的多重比较校正。偏移不能当作独立市场。</p>
+<p>每条快验还可查看它发报前的两段 26 周历史。按同币、同分支，再限定同点型同方向及同一行情。跟随类二合并不同跟随层。周界固定在 UTC 周一 00:00，各段开始时需要完成 73 个在先收盘，本段结束时刻之前必须已满 48 根。活跃周按实际有满期发报的周计。两段均以发报周固定。</p>
+<p>研究没有模拟成交、手续费、资金费、滑点或持仓。每个窗口只按历史分层统计。本页数据保存在文件内，不连接账户或网络。</p>
+</details>
+</section>
+<section id="player" hidden>
+<div class="heading">
+ <div><button id="back">← 返回分组统计</button><h1 id="pairTitle"></h1></div>
+ <div class="row"><span class="badge" id="zoneLabel"></span><b id="asof"></b></div>
+</div>
+<div class="panel session">
+ <span id="caseNo"></span><select id="casePick" aria-label="当前分组内的发报时间"></select>
+ <button id="prevCase">上一条</button><button id="nextCase">下一条</button>
+</div>
+<div class="timeline" id="summary" aria-live="polite"></div>
+<div class="grid columns">
+ <div class="panel chartbox">
+  <div class="between"><h2>当时可见的收盘</h2><span id="cursorLabel"></span></div>
+  <div id="barText"></div>
+  <svg id="tape" role="img" aria-label="随时间逐根展开的五分钟K线"></svg>
+  <input type="range" id="cursor" min="-10" max="240" step="1" value="0" aria-label="相对发报分钟">
+  <div class="buttons">
+   <button id="run" class="primary">播放</button><button data-step="-5">−1 根</button><button data-step="5">+1 根</button>
+   <button data-step="1">+1 分</button>
+   <button data-goto="0">发报</button><button data-goto="30">第 6 根</button><button data-goto="240">第 48 根</button>
+  </div>
+  <p class="footnote">每分钟推进时只出现收完的五分钟柱。方向观察从次开计，首根收完才展示次开。左右方向键逐根，空格播放或暂停。</p>
+  <div id="evidence"></div>
+  <div id="linked" class="scroller"></div>
+  <div id="history" class="scroller"></div>
+  <p class="footnote" id="eventNote"></p>
+ </div>
+ <div class="stack rightcol">
+  <article class="panel" id="compare">
+   <div class="between"><h2>同一极值换时点</h2><small>各自次开 → 第六收</small></div>
+   <p id="peerHead"></p>
+   <div class="scroller"><table>
+    <thead><tr><th>偏移</th><th>发报</th><th>次开</th><th>顺向 bp</th></tr></thead>
+    <tbody id="phaseRows"></tbody></table></div>
+   <p class="footnote" id="peerNote"></p>
+  </article>
+  <article class="panel">
+   <div class="between"><h2>另一币也在同向走吗</h2><span id="moveTitle" class="sub"></span></div>
+   <div class="legend" id="lineLabels"></div>
+   <svg id="peerStrip" role="img" aria-label="同一方向比较本币及另一币前六根价格变化"></svg>
+   <p id="peerResults"></p>
+  </article>
+ </div>
+</div>
+</section>
+<footer><span>XY Research　·　chan-1.0　/　chan-regime-1.0</span><span>仅历史价格研究　·　未模拟成交与费用</span></footer>
+</main>
+<script id="events" type="application/octet-stream">{{events.gz}}</script>
+<script id="OKX-BTC" type="application/octet-stream">{{OKX-BTC.bin}}</script>
+<script id="OKX-ETH" type="application/octet-stream">{{OKX-ETH.bin}}</script>
+<script id="Binance-BTC" type="application/octet-stream">{{Binance-BTC.bin}}</script>
+<script id="Binance-ETH" type="application/octet-stream">{{Binance-ETH.bin}}</script>
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+const M=60000,W=5*M
+const code={t:'分型初现',e:'反向延伸',q:'全部快验',s:'正式确认'}
+const points=['一买','一卖','二买','二卖','类二买','类二卖','三买','三卖']
+const venues={OKX:'OKX',Binance:'币安'}
+const money=x=>x==null?'—':(x/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})
+const fixed=(x,p=2)=>x==null?'—':Number(x).toFixed(p)
+const signed=(x,p=2)=>x==null?'—':(x>0?'+':'')+fixed(x,p).replace('-','−')
+const rate=(x,n,p=2)=>n?fixed(x/n*100,p)+'%':'—'
+const cls=x=>x>0?'pos':x<0?'neg':''
+const signedPrice=(x,y,side)=>10000*side*(y-x)/x
+let data,venue='OKX',stage='t',windowName='近期',group='全部',regime='全部',cases=[],index=0,clock=0,play=null,offset=0
+const local=(t,part=0)=>new Date(t+offset*3600000).toISOString().slice(part,16).replace('T',' ')
+const zoneName=()=>offset?'北京时间':'UTC'
+const key=(a=stage,g=group,r=regime,p=windowName)=>[p,g,r,a].join('/')
+const values=(...parts)=>data[venue].stat[key(...parts)]
+const want=(x,g)=>g==='全部'||g===x.coin||g===x.point||x.family===g||g===(x.side>0?'买点':'卖点')
+const mature=(x,w)=>data.windows[w].some(([lo,hi])=>lo<=x.at&&x.at+48*W<=hi)
+const inStage=(x,s)=>s==='q'?x.stage!=='s':x.stage===s
+function findCases(){
+ return data[venue].history.filter(x=>mature(x,windowName)&&want(x,group)&&inStage(x,stage)&&(regime==='全部'||regime===x.state))
+}
+function active(id,which,val){
+ $(id).querySelectorAll('button').forEach(el=>{
+   const a=el.dataset[which]===val
+   el.classList.toggle('active',a)
+   el.setAttribute('aria-pressed',String(a))
+ })
+}
+function setGroup(name){group=name;$('group').value=name;render()}
+function flag(x){return x==null?'—':fixed(x,1)}
+function metric(k,value,sub,style=''){return `<div class="panel kpi ${style}"><label>${k}</label><strong>${value}</strong><small>${sub}</small></div>`}
+
+function render(){
+ if(!data)return
+ active('venues','v',venue)
+ active('stages','s',stage)
+ const u=data[venue],ref=windowName==='长期'?'近期':'长期'
+ $('mainTitle').textContent=code[stage]+'后的价格方向'
+ const dates=data.windows[windowName].map(([a,b])=>offset?local(a)+' 至 '+local(b)+' 前':local(a).slice(0,10)+' 至 '+local(b-1).slice(0,10)).join('，')
+ $('scope').textContent=`${dates}　·　${zoneName()}　·　${code[stage]}　·　${regime==='全部'?'全部行情':regime} / ${group==='全部'?'全部点型':group}`
+ const [x,n,mean,h,lead,fast,d,k,minutes,byEarly,other]=values()
+ cases=findCases()
+ if(n!==cases.length)throw Error('可回放记录与统计分母不一致')
+ $('open').disabled=!n
+ $('open').textContent=n?'逐根回放　'+n+' 条  →':'该组无满期记录'
+ const strict=stage==='s'
+ const refval=values(stage,group,regime,ref)
+ const diff=refval[1]&&n?(x/n-refval[0]/refval[1])*100:null
+ const sub=diff!=null?`比${ref} ${signed(diff)} 个百分点`:'暂无可比记录'
+ $('kpis').innerHTML=metric('六根顺向率',rate(x,n),`${x} / ${n} 顺向 · ${signed(mean)} bp 均值`,'big')+
+  (strict?metric('同组'+ref,rate(refval[0],refval[1]),sub):metric('原极值确认率',rate(h,n),`${h} / ${n} 确认 · ${n-h} 未中`))+
+  (strict?metric('本段正式点',d+' 个',`${n} 个已满 48 根`):metric('提前覆盖率',rate(k,d),`${k} / ${d} 个正式点 · 均早 ${fixed(minutes,1)} 分`))+
+  (strict?metric('价格平均变化',signed(mean)+' bp','各按正式确认当刻计价'):
+      metric('命中提前中位',lead==null?'—':lead+' 根',lead==null?'没有已命中记录':`${lead*5} 分钟 · ${fast} 条早至少 3 根`))
+ $('subtitle').textContent=`${code[stage]}  ·  ${regime==='全部'?'全部行情':regime}  ·  本表合看双币，其他统计跟随分组`
+ $('types').tHead.innerHTML=`<tr><th>点型</th><th>${windowName}顺向</th><th>${ref}顺向</th><th>均值 bp</th><th>${strict?'正式数':'原极值确认'}</th></tr>`
+ $('types').tBodies[0].innerHTML=points.map(k=>{
+   const [a,b,m,c,,,,,]=values(stage,k)
+   const y=values(stage,k,regime,ref)
+   return `<tr class="${group===k?'current':''}"><td><button class="flat" data-kind="${k}">${k} ›</button></td>
+   <td class="num"><div class="meter"><span class="track"><i style="width:${b?100*a/b:0}%" class="${a*2<b?'weak':''}"></i></span><span>${rate(a,b,1)}</span></div><small>${a}/${b}</small></td>
+   <td>${rate(y[0],y[1],1)}<small>${y[0]}/${y[1]}</small></td>
+   <td class="${cls(m)}">${signed(m,1)}</td>
+   <td>${strict?values(stage,k)[6]:rate(c,b,1)}</td></tr>`
+ }).join('')
+ $('types').querySelectorAll('[data-kind]').forEach(btn=>btn.onclick=()=>setGroup(btn.dataset.kind))
+ const remark=`<b>${group==='全部'?'本组':group}</b>　${windowName} ${x}/${n}，${ref} ${refval[0]}/${refval[1]}。${sub}。`
+ $('diagnosis').innerHTML=remark+(n<30?'本组不足 30 条，结果容易波动。':'')+
+   (mean<0?'六根平均变动为负。':'')+(strict?'正式点不倒签到极值。':'价格和原极值确认分开计算。')
+ $('gradeGroup').textContent=(group==='全部'?'全部点型':group)+' · '+(regime==='全部'?'全部行情':regime)
+ $('grade').tBodies[0].innerHTML=['q','t','e','s'].map(s=>{
+  const [a,b,,,l,,ns,ks]=values(s)
+  return `<tr class="${s===stage?'selected':''}"><td><button class="flat" data-kind="${s}">${code[s]}</button></td>
+   <td>${rate(a,b,1)}<small>${a}/${b}</small></td><td>${l??'—'}</td><td>${s==='s'?ns+' 个':rate(ks,ns,1)}<small>${s==='s'?'':ks+'/'+ns}</small></td></tr>`
+ }).join('')
+ $('grade').querySelectorAll('button').forEach(btn=>btn.onclick=()=>{stage=btn.dataset.kind;render()})
+ $('cross').textContent=strict?'正式确认的价格由该次确认之后的次开起算，提前量不适用。':
+   regime==='全部'?'早几根按满期命中的提前中位数计算，覆盖按全段正式点计算。':
+   `${regime}时发出的提示命中 ${byEarly} 个正式点。${regime}时确认的正式点有 ${k} 个被提前覆盖，其中 ${other} 个来自其他行情。`
+ $('zoneHeading').textContent='发报前 6 小时 · '+(group==='全部'?'全部点型':group)
+ $('stateCards').innerHTML=['上行','震荡','下行'].map(zone=>{
+   const [n1,d1]=values(stage,group,zone),[n2,d2]=values(stage,group,zone,ref)
+   return `<button data-zone="${zone}" class="${zone===regime?'active':''}" aria-pressed="${zone===regime}">${zone}<b>${rate(n1,d1,1)}</b><small>${n1}/${d1} 顺向</small><small>${ref}　${rate(n2,d2,1)}</small></button>`
+ }).join('')
+ $('stateCards').querySelectorAll('button').forEach(el=>el.onclick=()=>{
+   regime=el.dataset.zone===regime?'全部':el.dataset.zone
+   $('regime').value=regime
+   render()
+ })
+ drawPhase()
+}
+function drawPhase(){
+ const u=data[venue],start=data.windows[windowName][0][0],svg=$('phaseGraph')
+ $('phaseTarget').textContent=(group==='全部'?'全点型':group)+' · '+code[stage]
+ svg.style.display='block'
+ if(start<u.start){
+   svg.style.display='none'
+   $('decomp').textContent='OKX 这段没有完整分钟资料。选择共同前期、近期、12 月或切至币安查看五种起点。'
+   return
+ }
+ const ticks=[0,1,2,3,4].map(j=>u.phase[key()+'/'+j]||[0,0])
+ const z=ticks.map(([v,n])=>n?100*v/n:null)
+ let output=''
+ for(const n of [0,50,100]){
+   const y=121-n
+   output+=`<path d="M31 ${y}H404" stroke="${n===50?'#b2c9c6':'#e4eae9'}" ${n===50?'stroke-dasharray="4 4"':''}/><text x="24" y="${y+4}" text-anchor="end" fill="#839197">${n}</text>`
+ }
+ for(const [i,val] of z.entries()){
+   const x=68+i*74
+   output+=`<rect x="${x-19}" y="${121-(val??0)}" width="38" height="${val??0}" fill="${i?'#88b4b1':'#006a60'}" rx="3"/>
+     <g text-anchor="middle"><text x="${x}" y="${114-(val??0)}" fill="${i?'#314c55':'#006a60'}" font-size="12" font-weight="650">${val==null?'—':fixed(val,1)+'%'}</text>
+     <text x="${x}" y="140" fill="#2c4851" font-size="12">${i?'+'+i+' 分':'原起点'}</text>
+     <text x="${x}" y="156" fill="#697e83">${ticks[i].join('/')}</text></g>`
+ }
+ svg.innerHTML=output
+ if(z.some(n=>n==null)){
+   $('decomp').textContent='这组在部分起点没有满期记录，暂不比较四个偏移的平均值。'
+   return
+ }
+ const avg=z.slice(1).reduce((t,x)=>t+x,0)/4
+ const tag=windowName+'/'+group
+ const pair=stage==='t'&&regime==='全部'?u.decomp[tag]:null
+ const block=pair?u.ci[tag]:null
+ $('decomp').innerHTML=`四种偏移等权平均 <b>${fixed(avg)}%</b>。原起点减均值 ${signed(z[0]-avg)} 个百分点。`+
+   (pair?`其中，同极值改时 ${signed(pair[0])}，其余选点和权重变化 ${signed(pair[1])} 个百分点。`:'')+
+   (block?`<br>按周重抽的差值 95% 区间为 ${signed(block[0])} 至 ${signed(block[1])} 个百分点。`:'')
+}
+const prices={}
+let loadId=0
+async function uncompress(id){
+ const bytes=Uint8Array.from(atob($(id).textContent.trim()),x=>x.charCodeAt(0))
+ const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
+ return new Uint8Array(await new Response(stream).arrayBuffer())
+}
+async function bars(k){
+ if(prices[k])return prices[k]
+ const b=await uncompress(k)
+ const n=b.length/16
+ const market=k.split('-')[0]
+ if(n!==data[market].raw.length)throw Error('内置行情根数不符')
+ const bytes=new Uint8Array(b.length)
+ for(let j=0;j<16;j++)for(let i=0;i<n;i++)bytes[16*i+j]=b[j*n+i]
+ const a=new Int32Array(bytes.buffer)
+ for(let i=4;i<a.length;i+=4){
+  const p=a[i-1]
+  for(let j=0;j<4;j++)a[i+j]+=p
+ }
+ prices[k]=a
+ return a
+}
+function bar(coin,t){
+ const raw=data[venue].raw,i=(t-raw.start)/W-1
+ if(!Number.isInteger(i)||i<0||i>=raw.length)throw Error('收盘越界')
+ const a=prices[venue+'-'+coin]
+ return {t,o:a[4*i],h:a[4*i+1],l:a[4*i+2],c:a[4*i+3]}
+}
+const tile=(label,v,sub,style='')=>`<div class="panel"><small>${label}</small><strong class="${style}">${v}</strong><small>${sub}</small></div>`
+function drawTape(x,now,bucket){
+ const panel=$('tape'),w=Math.max(280,panel.clientWidth),h=panel.clientHeight||330
+ const count=w<460?27:w<620?35:46
+ const lo=43,hi=h-32,left=5,right=w-(w<460?69:79)
+ const bars=[]
+ for(let j=bucket-count+1;j<=bucket;j++)bars.push(bar(x.coin,x.at+j*W))
+ const min=Math.min(...bars.map(b=>b.l)),max=Math.max(...bars.map(b=>b.h))
+ const gap=Math.max(5,(max-min)*.06)
+ const y=v=>hi-(hi-lo)*(v-min+gap)/(max-min+2*gap)
+ const pitch=(right-left)/count,xx=j=>left+(j+.5)*pitch
+ panel.setAttribute('viewBox',`0 0 ${w} ${h}`)
+ const last=bars.at(-1)
+ $('barText').textContent=`${local(last.t,11)}　开 ${money(last.o)}　高 ${money(last.h)}　低 ${money(last.l)}　收 ${money(last.c)}`
+ let drawing=''
+ for(let j=0;j<5;j++){
+   const value=Math.round(min+(max-min)*j/4),yy=y(value)
+   drawing+=`<path d="M${left} ${yy}H${right}" stroke="#e7eeed"/><text x="${w-2}" y="${yy+4}" text-anchor="end" fill="#64777c" font-size="11">${money(value)}</text>`
+ }
+ const marker=(i,color,text,top)=>{
+   const x=xx(i)
+   if(i<0||i>=count)return
+   const ax=Math.max(16,Math.min(right-18,x))
+   drawing+=`<path d="M${x} ${top+5}V${hi}" stroke="${color}" stroke-width="1" stroke-dasharray="4 3" opacity=".65"/>
+    <text data-mark="${text}" x="${ax}" y="${top}" text-anchor="middle" fill="${color}" font-weight="650" font-size="11">${text}</text>`
+ }
+ const anchor=bars.findIndex(b=>b.t===x.at)
+ if(anchor>=0&&x.at<=now){
+   marker(anchor,'#1b5b75',x.stage==='s'?'正式':'首报',13)
+   if(bucket>0)drawing+=`<path d="M${xx(anchor)} ${y(x.inPrice)}H${right}" stroke="#587e92" stroke-dasharray="3 4" opacity=".7"/>`
+ }
+ if(x.resolved && x.resolved<=now)marker(bars.findIndex(b=>b.t===x.resolved),x.outcome?'#006a60':'#ab493b',x.outcome?'确认':'失效',31)
+ if(now>=x.at+6*W)marker(bars.findIndex(b=>b.t===x.at+6*W),'#975d28','六根',13)
+ for(const [j,b] of bars.entries()){
+   const pos=xx(j),body=Math.max(2,pitch*.63)
+   const color=b.c>b.o?'#078678':b.c<b.o?'#c36c52':'#889797'
+   drawing+=`<g data-close="${b.t}"><title>${local(b.t)}　开 ${money(b.o)}　高 ${money(b.h)}　低 ${money(b.l)}　收 ${money(b.c)}</title>
+    <path d="M${pos} ${y(b.h)}V${y(b.l)}" stroke="${color}" stroke-width="1.1"/>
+    <rect x="${pos-body/2}" y="${Math.min(y(b.o),y(b.c))}" width="${body}" height="${Math.max(1,Math.abs(y(b.o)-y(b.c)))}" fill="${color}" rx=".65"/></g>`
+   if(b.t%(w<430?30*M:45*M)===0&&j>1&&j<count-1)drawing+=`<text x="${pos}" y="${h-7}" text-anchor="middle" fill="#75868a" font-size="11">${local(b.t,11)}</text>`
+ }
+ panel.innerHTML=drawing
+}
+
+function peers(x,now,bucket){
+ const other=x.coin==='BTC'?'ETH':'BTC',u=data[venue]
+ const visible=now>=x.at
+ $('moveTitle').textContent=visible?(x.side>0?'按买点方向':'按卖点方向'):'等待发报'
+ $('lineLabels').innerHTML=`<span><i style="background:#006a60"></i>${x.coin} 本币</span><span><i style="background:#bd7c3f"></i>${other} 同一时段</span>`
+ const curves=[[],[]]
+ const span=Math.min(Math.max(0,bucket),6)
+ for(const [i,c] of [x.coin,other].entries()){
+   if(!span)continue
+   const start=bar(c,x.at+W).o
+   for(let a=1;a<=span;a++)curves[i].push(signedPrice(start,bar(c,x.at+a*W).c,x.side))
+ }
+ const svg=$('peerStrip'),width=Math.max(265,svg.clientWidth),height=133,x0=39,right=width-9
+ svg.setAttribute('viewBox',`0 0 ${width} ${height}`)
+ const scale=Math.ceil(Math.max(5,...curves.flat().map(Math.abs))/5)*5
+ const xx=i=>x0+i*(right-x0)/6,yy=d=>56-42*d/scale
+ let html=''
+ for(const pos of [-scale,0,scale]){
+   const y=yy(pos)
+   html+=`<path d="M${x0} ${y}H${right}" stroke="${pos?'#e3e9e8':'#b9c9c8'}"/><text x="33" y="${y+3}" text-anchor="end" font-size="11" fill="#77878c">${pos}</text>`
+ }
+ for(let i=0;i<=6;i++)html+=`<text x="${xx(i)}" y="122" text-anchor="middle" fill="#75868b" font-size="11">${i||'开'}</text>`
+ if(span){
+   curves.forEach((vals,i)=>{
+     const color=i?'#bd7c3f':'#006a60'
+     html+=`<path d="M${x0} 56 ${vals.map((v,j)=>'L'+xx(j+1)+' '+yy(v)).join(' ')}" fill="none" stroke="${color}" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" ${i?'stroke-dasharray="5 4"':''}/>`
+     html+=vals.map((v,j)=>`<circle cx="${xx(j+1)}" cy="${yy(v)}" r="2.5" fill="${color}"><title>第 ${j+1} 根　${signed(v)} bp</title></circle>`).join('')
+   })
+ }
+ svg.innerHTML=html
+ $('peerResults').textContent=span?`第 ${span} 根，${x.coin} ${signed(curves[0].at(-1))} bp，${other} ${signed(curves[1].at(-1))} bp。只对照同刻价格变化，不要求另一币发报。`:'等待发报后的首根收盘，两个币种各自采用下一开盘价。'
+ $('peerHead').textContent=!visible?'等待原始时钟到达。':x.stage==='s'?'本页按正式确认自身的时刻计价。':'同币、同点型、同一分支。发报相差最多 4 分钟。'
+ const ok=x.stage!=='s'&&x.at>=u.start
+ let rows=''
+ for(let j=0;j<5;j++){
+   const p=j===0?[x.at,x.inPrice,x.final,x.state]:x.peers[j]
+   let inner=''
+   if(!visible)inner='<td colspan="3">原始收盘尚未到达</td>'
+   else if(j>0&&!ok)inner='<td colspan="3">此段不作分桶配对</td>'
+   else if(!p||p[0]>now)inner=now<x.at+4*M?'<td colspan="3">当前没有配对</td>':'<td colspan="3">窗口内未配到</td>'
+   else{
+     const [at,open,close,reg]=p
+     const move=at+6*W<=now&&close!=null?signedPrice(open,close,x.side):null
+     inner=`<td>${local(at,11)}<small>${reg}${j?' · '+signed((at-x.at)/M,0)+' 分':''}</small></td><td>${at+W<=now?money(open):'—'}</td>
+       <td class="${cls(move)}">${move==null?'待六根':signed(move)}</td>`
+   }
+   rows+=`<tr data-phase="${j}" class="${j?'':'zero'}"><td>${j?'+'+j+' 分':'原起点'}</td>${inner}</tr>`
+ }
+ $('phaseRows').innerHTML=rows
+ $('peerNote').textContent=!visible?'其他相位尚未与原始收盘对照。':ok?'首列是划分五分钟柱的起点偏移。发报栏另标实际相差几分钟，负数表示更早。配对只供事后解释，发报和六根计价各按自己的时钟显示。':'只展示原始时间。分桶对照限有完整分钟底稿的快验。'
+}
+function linked(x,now){
+ const table=$('linked')
+ if(now<x.at){
+  table.replaceChildren()
+  return
+ }
+ const identity=v=>v.sig===x.sig&&v.follow===x.follow&&v.extreme===x.extreme&&v.price===x.price
+ const strict=x.stage==='s'
+ const q=!strict?x:data[venue].history.find(v=>v.outcome&&v.resolved===x.at&&v.at<x.at&&identity(v))
+ const at=strict?x.at:x.outcome&&x.resolved<=now?x.resolved:null
+ const line=(name,t,reason)=>{
+  if(!t)return `<tr><td>${name}</td><td colspan="3">${reason}</td></tr>`
+  const start=t+W<=now?bar(x.coin,t+W).o:null
+  const finish=t+6*W<=now?bar(x.coin,t+6*W).c:null
+  const move=finish?signedPrice(start,finish,x.side):null
+  return `<tr data-when="${t}"><td>${name}</td><td>${local(t,11)}<small>${local(t,5).slice(0,5)}</small></td>
+   <td>${money(start)}<small>${finish?'→ '+money(finish):'待六根'}</small></td>
+   <td class="${cls(move)}">${move==null?'—':signed(move)}</td></tr>`
+ }
+ const reason=x.resolved&&x.resolved<=now||now>=x.at+48*W?'该早报未命中原极值':'尚未到达确认'
+ table.innerHTML=`<h3>同一极值的两次计价</h3><table><thead><tr>
+  <th>时点</th><th>收盘</th><th>次开与终价</th><th>顺向 bp</th></tr></thead><tbody>
+  ${line('快验',q?.at,'本页无匹配的原极值快验')}${line('正式',at,reason)}</tbody></table>`
+}
+function priorPanel(x,now){
+ const box=$('history'),p=x.history
+ if(now<x.at||!p){
+   box.replaceChildren()
+   return
+ }
+ if(!p.later){
+   box.innerHTML='<p>发报时，本页可用的连续资料尚不足一个完整的 26 周观察段。</p>'
+   return
+ }
+ const cell=v=>!v?'<td>不足一段</td>':v.total?
+   `<td>${v.favorable}/${v.total} 顺向 <small>确认 ${v.confirmed}/${v.total} · ${v.weeks} 周有报</small></td>`:'<td>暂无样本</td>'
+ const rows=[['branch','同分支'],['point',x.point],['regime',x.point+' · '+x.state]]
+ box.innerHTML=`<h3>当时可查的同类快验</h3><table><thead><tr><th>范围</th><th>前 26 周</th><th>近 26 周</th></tr></thead>
+ <tbody>${rows.map(([k,name])=>`<tr><td>${name}</td>${cell(p.earlier?.[k])}${cell(p.later[k])}</tr>`).join('')}</tbody></table>
+ <p class="footnote">${x.coin} · ${code[x.stage]}。截至 ${local(p.weekStart)} 前各自满 48 根的首报，逐行细分。${p.later.point.total<30?'近段同点型不足 30 条。':''}历史频率不代表本次成功概率。</p>`
+}
+function replay(){
+ const x=cases[index], now=x.at+clock*M,bucket=Math.floor(clock/5)
+ const visible=clock>=0,first=bucket>=1, priced=bucket>=6,strict=x.stage==='s'
+ const status=strict?'正式确认':x.resolved&&x.resolved<=now?x.status:bucket>=48?'超出48根':'待确认'
+ const hit=!strict&&status==='原极值确认'
+ const val=priced?signedPrice(x.inPrice,x.final,x.side):null
+ $('caseNo').textContent=`${index+1} / ${cases.length}`
+ $('zoneLabel').textContent=zoneName()
+ $('pairTitle').textContent=`${venues[venue]}　${x.coin} / USDT 永续　·　5 分钟`
+ $('asof').textContent=local(now)
+ $('cursor').value=clock
+ $('prevCase').disabled=index===0
+ $('nextCase').disabled=index===cases.length-1
+ $('casePick').value=index
+ $('cursorLabel').textContent=clock?'相对发报 '+signed(clock,0)+' 分钟':'发报当刻'
+ $('summary').innerHTML=tile('原始收盘',visible?x.point+' · '+code[x.stage]:'尚未发报',visible?`v${x.version}　收盘 ${money(x.close)}`:'等待对应的收盘')+
+   tile('发报前 6 小时',visible?x.state:'—',visible?`z ${signed(x.z)}　截至 ${local(x.at-W,11)}`:'不含触发柱')+
+   tile('结构进展',visible?status:'—',visible?(hit?`早 ${(x.resolved-x.at)/W} 根　${local(x.resolved,11)} 确认`:strict?'按实际可见时间记录':x.resolved&&now>=x.resolved?local(x.resolved)+' 处置':'等待后续完整收盘'):'发报后跟踪',hit?'pos':(visible&&x.resolved&&now>=x.resolved?'neg':''))+
+   tile('六根顺向',priced?(val>0?'顺向 ':'未顺向 ')+signed(val)+' bp':'等待第 6 根',first?money(x.inPrice)+(priced?' → '+money(x.final):' 次开'):'次开尚未展示',cls(val))
+ $('evidence').textContent=!visible?'回放时只展示已收完的柱。提示和未来处置尚未显示。':
+   `${code[x.stage]}于 ${local(x.at)} 发报。极值柱开盘 ${local(x.extreme)}，极值价 ${money(x.price)}。距极值收盘 ${(x.at-x.extreme)/W-1} 根。${(x.at-x.extreme)/W>48?'已过 48 根，验证期从发报起重新计算。':''}本版在 ${local(x.seen)} 可见。`+
+   (x.prior?`同版反向分型在 ${local(x.prior)} 已出现，早 ${(x.at-x.prior)/W} 根，幅度当时尚未达标。`:'')+
+   (bucket>=48?'已满 48 根，允许进入该分期汇总。':'尚未满 48 根，当前时刻不能把它加入满期汇总。')
+ $('eventNote').textContent=visible?`${x.sig}　跟随 ${x.follow}　·　v${x.version}`:''
+ drawTape(x,now,bucket)
+ peers(x,now,bucket)
+ linked(x,now)
+ priorPanel(x,now)
+}
+function stop(){
+ clearInterval(play)
+ play=null
+ $('run').textContent='播放'
+}
+function go(n){
+ clock=Math.max(-10,Math.min(240,n))
+ replay()
+ if(clock>=240)stop()
+}
+function step(delta){
+ if(Math.abs(delta)===5)go(delta>0?Math.floor(clock/5)*5+5:Math.ceil(clock/5)*5-5)
+ else go(clock+delta)
+}
+function toggle(){
+ if(play){stop();return}
+ if(clock>=240)go(-5)
+ play=setInterval(()=>step(5),700)
+ $('run').textContent='暂停'
+}
+function choose(i){stop();index=Math.max(0,Math.min(cases.length-1,i));go(0)}
+function fillPicker(){
+ $('casePick').innerHTML=cases.map((x,i)=>`<option value="${i}">${local(x.at)}　·　${x.coin}　·　第 ${i+1} 条</option>`).join('')
+}
+async function enter(){
+ if(!cases.length)return
+ const id=++loadId
+ $('open').disabled=true
+ $('open').textContent='读取行情…'
+ try{
+   await Promise.all(['BTC','ETH'].map(c=>bars(venue+'-'+c)))
+   if(loadId!==id)return
+   $('overview').hidden=true
+   $('player').hidden=false
+   fillPicker()
+   choose(0)
+   window.scrollTo(0,0)
+ }catch(e){showError(e)}
+}
+function exitPlayer(){
+ stop()
+ $('player').hidden=true
+ $('overview').hidden=false
+ render()
+ window.scrollTo(0,0)
+}
+$('venues').onclick=e=>{if(e.target.dataset.v){venue=e.target.dataset.v;loadId++;render()}}
+$('stages').onclick=e=>{if(e.target.dataset.s){stage=e.target.dataset.s;render()}}
+$('regime').onchange=()=>{regime=$('regime').value;render()}
+$('period').onchange=()=>{windowName=$('period').value;render()}
+$('group').onchange=()=>setGroup($('group').value)
+$('clear').onclick=()=>setGroup('全部')
+$('open').onclick=enter
+$('back').onclick=exitPlayer
+$('zone').onclick=()=>{
+ offset=offset?0:8
+ $('zone').textContent=offset?'显示 UTC':'显示北京时间'
+ if(!$('player').hidden){fillPicker();replay()}else render()
+}
+$('cursor').oninput=()=>{stop();go(Number($('cursor').value))}
+$('prevCase').onclick=()=>choose(index-1)
+$('nextCase').onclick=()=>choose(index+1)
+$('casePick').onchange=()=>choose(Number($('casePick').value))
+$('run').onclick=toggle
+document.querySelectorAll('[data-step]').forEach(el=>el.onclick=()=>{stop();step(Number(el.dataset.step))})
+document.querySelectorAll('[data-goto]').forEach(el=>el.onclick=()=>{stop();go(Number(el.dataset.goto))})
+document.addEventListener('keydown',e=>{
+ if($('player').hidden)return
+ if(e.key==='Escape'){exitPlayer();return}
+ if(/SELECT|INPUT/.test(e.target.tagName))return
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+  e.preventDefault();stop();step(e.key==='ArrowLeft'?-5:5)
+ }else if(e.code==='Space'&&e.target.tagName!=='BUTTON'){
+  e.preventDefault();toggle()
+ }
+})
+window.addEventListener('resize',()=>{if(!$('player').hidden)replay()})
+function showError(e){
+ stop();$('loading').hidden=false
+ $('loading').textContent='无法读取本地回放。请在支持 gzip 解压的新版 Edge 或 Chrome 中重新打开此文件。\n'+e.message
+ console.error(e)
+}
+async function start(){
+ if(!window.DecompressionStream)throw Error('浏览器缺少 DecompressionStream')
+ data=JSON.parse(new TextDecoder().decode(await uncompress('events')))
+ $('period').value=windowName
+ $('group').value=group
+ $('regime').value=regime
+ render()
+ $('loading').hidden=true
+ $('overview').hidden=false
+ document.body.dataset.ready='true'
+}
+start().catch(showError)
+</script></body></html>

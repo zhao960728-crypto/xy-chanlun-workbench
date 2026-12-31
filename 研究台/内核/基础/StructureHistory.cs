@@ -1030,7 +1030,7 @@ internal sealed class CenterEngine(
             bool ended=z.EndKnown<=known;
             long end=Math.Min(last,ended?z.EndTime:known);
             var reading=z.History.At(known);
-            if(end>=first && end>z.Start)found.Add(new(z.Start,end,z.Formed,z.Band,ended?z.EndSide:0,includeOuter?reading?.Range:null,reading?.Units??3,reading?.Phase??"初成"));
+            if(end>=first && end>z.Start)found.Add(new(z.Start,end,z.Formed,z.Band,ended?z.EndSide:0,includeOuter?reading?.Range:null,reading?.Units??3,reading?.Phase??"初成",ended?z.EndKnown:null));
         }
         return found.ToArray();
     }

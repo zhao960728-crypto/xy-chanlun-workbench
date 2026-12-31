@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'">
+<title>缠论买卖点 · 方向与时点核验</title>
+<style>
+:root{color-scheme:dark;--base:#0c121b;--card:#121c28;--line:#263443;--text:#eef4fb;--sub:#94a7bd;--accent:#57e0c6;--blue:#90bafa;--warn:#f1bf73;--bad:#ff898d;--pos:#49cfac;--ui:"Segoe UI","Microsoft YaHei UI","PingFang SC",system-ui,sans-serif}
+*{box-sizing:border-box}html{scrollbar-gutter:stable}body{margin:0;background:var(--base);color:var(--text);font:14px/1.55 var(--ui);font-variant-numeric:tabular-nums}button,select,input{font:inherit;color:inherit;accent-color:var(--accent)}button,select{border:1px solid var(--line);background:#172433;border-radius:7px;padding:7px 12px;cursor:pointer}button:hover,select:hover{background:#213346;border-color:#476176}button:disabled{cursor:default;opacity:.45}button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}button.on,.primary{background:#1c433f;color:#81f0da;border-color:#327165}button.primary:hover{background:#22554d}a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}b,strong{font-weight:600}p,h1,h2,h3{margin:0}h1{font-size:clamp(22px,2.25vw,31px);font-weight:600;line-height:1.3;letter-spacing:.015em}h2{font-size:17px;font-weight:600}small,.dim{font-size:12px;color:var(--sub)}[hidden]{display:none!important}.up{color:var(--pos)}.dn{color:var(--bad)}.gold{color:var(--warn)}.mint{color:var(--accent)}.blue{color:var(--blue)}
+.wrap{max-width:1340px;padding:0 36px;margin:0 auto}header{background:#101924;border-bottom:1px solid var(--line)}header .wrap,.line,nav,.context,.control,.titles,.links{display:flex;align-items:center;gap:10px}header .wrap{height:64px;justify-content:space-between}.logo{display:flex;align-items:center;gap:9px;font-weight:600;white-space:nowrap;font-size:15px}.logo svg{width:29px;height:29px}header small{letter-spacing:.08em;border-left:1px solid #374658;padding-left:14px;margin-left:8px;font-weight:400}nav{gap:4px}nav button{padding:7px 18px;border:0;color:var(--sub);background:transparent}nav button.on{background:#1c3539}
+main.wrap{padding-top:25px;padding-bottom:30px}.title{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:18px}.title p{color:var(--sub);margin-top:6px;font-size:13px}.context{flex-wrap:wrap;gap:8px}.context label{display:grid;gap:4px;color:var(--sub);font-size:11.5px}.context select{font-size:13.5px;color:var(--text)}.callout{display:flex;align-items:baseline;gap:12px;background:linear-gradient(95deg,#2e2920,#201f1e);border:1px solid #463a2a;border-radius:9px;padding:11px 16px;color:#dac7ac;margin-bottom:14px;font-size:13px}.callout strong{white-space:nowrap;color:var(--warn)}
+.panel{border:1px solid var(--line);background:var(--card);border-radius:12px;min-width:0}.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:14px 0}.kpi{padding:17px 19px 16px;min-width:0}.kpi:first-child{background:linear-gradient(120deg,#173330,#102328);border-color:#29594f}.kpi>div{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;line-height:1.2;margin:6px 0}.kpi strong{font-size:clamp(22px,2.25vw,30px);letter-spacing:-.02em}.kpi p{color:#b2c4d7;font-size:12.5px}.kpi span{font-size:12px}.kpi .label{font-size:13px;color:#bccddd}.line{justify-content:space-between;flex-wrap:wrap}.heading{padding:15px 18px 12px}.heading p{margin-top:2px}.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:13.5px}th,td{border-top:1px solid var(--line);padding:10px 14px;text-align:right}th{background:#152130;color:var(--sub);font-size:12px;font-weight:400}td:first-child,th:first-child{text-align:left;padding-left:18px}td:last-child,th:last-child{padding-right:18px}td small{margin-left:6px;font-size:11.5px}tr.active{background:#15312f}tr.secondary{background:#16263a}td strong{font-size:15px}td button{font-size:12px;padding:4px 10px}tbody tr:hover{background:#1b3042}.under{border-top:1px solid var(--line);font-size:12px;color:#9db1c6;padding:10px 18px}.halves{display:grid;grid-template-columns:1.35fr 1fr;gap:14px;margin-top:14px}.legend{display:flex;gap:14px;font-size:12px}.legend span:before{content:"";width:7px;height:7px;background:currentColor;display:inline-block;border-radius:2px;margin-right:6px}.pad{padding:14px 18px}.pad p{margin:7px 0;font-size:13px;color:#b9c8d8}.horizon{width:100%;display:block;height:170px}.nums{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 0;margin-top:8px;border-block:1px solid var(--line)}.nums strong{font-size:18px}.nums small{display:block}.meta{margin-top:14px;padding:13px 18px}summary{cursor:pointer;font-size:13px;color:#c8d5e4}details p{color:#a3b6c9;font-size:13px;margin-top:10px}.links{gap:18px;flex-wrap:wrap;font-size:12px;margin-top:12px}
+.legend small{color:inherit}#replay .heading{gap:12px}.control{gap:7px;flex-wrap:wrap}.control select{max-width:100%;min-width:0}#case{max-width:320px;font-size:13px}.plays{display:grid;grid-template-columns:minmax(0,1fr) 306px;gap:14px;margin-top:14px}.price-chart{padding:12px 16px}.price-chart .line{font-size:13px;margin-bottom:8px}.price-chart h2{font-size:17px}.tag{font-weight:500;font-size:12px;color:var(--accent);background:#1b3a39;padding:3px 9px;border-radius:5px}#candles{display:block;width:100%;height:clamp(255px,40vh,465px);touch-action:pan-y}#ohlc{height:25px;font-size:12px;color:var(--sub);margin:5px 0 8px}.scrub{display:flex;align-items:center;gap:10px;margin:3px 0 15px}#cursor{display:block;flex:1;min-width:30px;cursor:pointer}.scrub span{color:var(--sub);font-size:12px;min-width:70px}.control button{font-size:13px;padding:6px 11px}.checks{padding:16px}.check{padding:12px 0;border-bottom:1px solid var(--line)}.check:last-child{border:0;padding-bottom:0}.check b{display:block;font-size:17px;font-weight:550;margin:4px 0}.check p{font-size:12px;color:var(--sub);overflow-wrap:anywhere}.stamp{font-size:12px;color:#ccd9eb;letter-spacing:.01em}.links a{white-space:nowrap}footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-top:16px;padding:0 2px}.muted{color:var(--sub)}.mono{font-family:Consolas,monospace;font-size:12px;overflow-wrap:anywhere}
+@media(max-width:1060px){.wrap{padding-inline:22px}.title{flex-wrap:wrap}.title p{margin-top:3px}.kpi{padding:13px 14px}.halves{grid-template-columns:1fr 1fr}.plays{grid-template-columns:minmax(0,1fr) 254px}.context label{display:flex;align-items:center;gap:6px}header small{display:none}.control{gap:6px}}
+@media(max-width:785px){.wrap{padding-inline:15px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.halves,.plays{grid-template-columns:1fr}.checks{display:grid;grid-template-columns:1fr 1fr;column-gap:18px}.checks h2{grid-column:1/-1}.checks .check{min-width:0}.callout{display:block}.callout strong{display:block;margin-bottom:4px}.context label{display:grid}.context{max-width:100%}.context select{min-width:0;max-width:100%}header .wrap{height:56px}.title{gap:10px;margin-bottom:12px}main.wrap{padding-top:15px}.logo{font-size:14px}nav button{padding:6px 10px}th,td{padding:9px 11px}td small{display:block}.price-chart{padding:12px}.heading{padding:12px}.control{max-width:100%}#case{max-width:100%;width:100%}#ohlc{height:38px}#choose{flex-grow:1}#choose select{flex:1}.price-chart .line{gap:5px}}
+@media(max-width:450px){.wrap{padding-inline:10px}.context{display:grid;grid-template-columns:1fr 1.4fr 1fr;width:100%}.context select{width:100%;font-size:12px;padding:7px}.logo{gap:5px}.logo svg{width:21px;height:21px}nav button{font-size:12px;padding:6px 8px}.kpi{padding:12px 10px}.kpi p,.kpi .label{font-size:11.5px}.kpi strong{font-size:22px}.kpi>div{gap:5px}.kpi span{font-size:11px}.callout{font-size:12px}.control button{font-size:12px;padding:6px 9px}.checks .check b{font-size:15px}.checks{padding:12px}.heading small{font-size:11px}#layer{width:100%}.rate-step{display:none}}
+@media(max-width:700px){
+ .scroll table,.scroll tbody{display:block}.scroll thead{display:none}
+ .scroll tbody tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:9px 10px;border-top:1px solid var(--line);align-items:center;gap:6px 3px}
+ .scroll td{display:block;border:0;text-align:center;padding:2px;font-size:12px}
+ .scroll td:first-child{grid-column:1/3;text-align:left;padding:0 4px;font-size:14px}
+ .scroll td:last-child{grid-column:3;grid-row:1;text-align:right;padding:0}
+ .scroll td:nth-child(2),.scroll td:nth-child(3){grid-column:span 1}
+ .scroll td:nth-child(2){grid-column:1;grid-row:2}
+ .scroll td:nth-child(3){grid-column:2;grid-row:2}
+ .scroll td:nth-child(4){grid-column:3;grid-row:2}
+ .scroll td:nth-child(5){grid-row:3;grid-column:2}
+ .scroll td:nth-child(6){grid-row:3;grid-column:1}
+ .scroll td:nth-child(5),.scroll td:nth-child(6){align-self:start}
+ .scroll td>strong{font-size:14px}.scroll td>small{margin-left:0}
+ .scroll td::before{display:block;font-size:11px;color:var(--sub);margin-bottom:1px}
+ .scroll td:nth-child(2)::before{content:"六根顺向"}
+ .scroll td:nth-child(3)::before{content:"均值 bp"}
+ .scroll td:nth-child(4)::before{content:"原极值确认"}
+ .scroll td:nth-child(5)::before{content:"命中提前"}
+ .scroll td:nth-child(6)::before{content:"覆盖或占比"}
+ .scroll td:last-child{grid-row:3;align-self:center}
+ .scroll td:first-child{grid-column:1/-1}
+ .context label{min-width:0}
+}
+.samples{margin-top:14px}.samples .control{margin-top:10px}.samples button small{margin-left:5px}.samples button.on{font-weight:500}.samples .reason{font-size:12px;color:var(--sub);margin-top:8px}.samples .line small{font-size:12px}
+.fixed-check,.branch-check{margin-top:14px}.fixed-check .under,.branch-check .under{line-height:1.7}
+@media(max-width:700px){
+  .branch-check .scroll td:nth-child(6)::before{content:"占快验"}
+  .fixed-check .scroll td:nth-child(4)::before{content:"差值 · 百分点"}
+  .fixed-check .scroll td:nth-child(5)::before{content:"确认延迟"}
+  .fixed-check .scroll td:nth-child(6)::before{content:"可比占比"}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="logo"><svg viewBox="0 0 30 30" fill="none" aria-hidden="true"><path d="M3 22 11 10l6 8 10-14M7 26l5-7m9 5 6-9" stroke="#5fe5c8" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/></svg>XY 行情研究 <small>缠论实验室　/　5 分钟</small></div>
+  <nav aria-label="视图"><button id="sumtab" class="on">阶段对照</button><button id="playtab">逐根回放</button></nav>
+</div></header>
+<main class="wrap">
+  <div class="title">
+    <div><h1 id="heading">买卖点之后，价格走对了吗？</h1><p id="date"></p></div>
+    <div class="context">
+      <label>数据来源<select id="source"></select></label>
+      <label>核验区间<select id="period"></select></label>
+      <label>样本范围<select id="group"></select></label>
+    </div>
+  </div>
+  <div id="summary">
+    <div class="callout"><strong>仍保留原快验</strong><span>2026 年 12 月 1 至 25 日方向观察仅 OKX 6/21、币安 6/26 顺向，均低于原快验。小样本需谨慎。<button id="latest" style="padding:2px 8px;font-size:12px;margin-left:6px">看近期对照 ↗</button> <button id="december" style="padding:2px 8px;font-size:12px">看 12 月 ↗</button></span></div>
+    <div class="kpis" id="kpis"></div>
+    <section class="panel">
+      <div class="line heading"><div><h2>五组发报时点</h2><p class="dim">按每个阶段首次可见的收盘分别计算。各组可以重合。</p></div><small>次开 → 第六根收盘　·　未扣费</small></div>
+      <div class="scroll"><table><thead><tr><th>提示阶段</th><th>六根顺向</th><th>均值 bp</th><th>原极值确认</th><th>命中提前</th><th>覆盖或占比</th><th>案例</th></tr></thead><tbody id="levels"></tbody></table></div>
+      <div class="under">提前为命中时的中位根数。覆盖按当段全部正式点计算，含尾端已确认的预判。正式同向占比按有完整跟踪期的正式点计算。</div>
+    </section>
+    <section class="panel branch-check">
+      <div class="line heading"><div><h2>快验 · 首报条件</h2><p class="dim">按首次触发时的结构分开看。反向延伸和分型初现合计为上表全部快验。</p></div><small>同柱拆分　·　保留撤销</small></div>
+      <div class="scroll"><table><thead><tr><th>首次触发</th><th>六根顺向</th><th>均值 bp</th><th>原极值确认</th><th>命中提前</th><th>占快验</th><th>案例</th></tr></thead><tbody id="branches"></tbody></table></div>
+      <div class="under" id="branchNote"></div>
+    </section>
+    <section class="panel fixed-check">
+      <div class="line heading"><div><h2>正式点 · 固定 52 周</h2><p class="dim">同一个确认收盘，比较原分数、全年模型和两个独立的 26 周模型。</p></div><small>追加检验　·　不延后确认</small></div>
+      <div class="scroll"><table><thead><tr><th>方向判定</th><th>六根顺向</th><th>均值 bp</th><th>差值 · 百分点</th><th>确认延迟</th><th>可比占比</th><th>案例</th></tr></thead><tbody id="fixed"></tbody></table></div>
+      <div class="under" id="fixedNote"></div>
+    </section>
+    <div class="halves">
+      <section class="panel">
+        <div class="line heading"><h2>不同观察期限的顺向率</h2><div class="legend"><span class="blue">快验</span><span class="mint">方向观察</span></div></div>
+        <canvas class="horizon" id="horizons" role="img" aria-label="快验与方向观察在一、三、六、十二和二十四根的顺向率"></canvas>
+      </section>
+      <section class="panel pad"><h2 id="diagtitle"></h2><div id="diagnosis"></div></section>
+    </div>
+    <section class="panel pad samples">
+      <div class="line"><h2>对照原始时钟</h2><small>四条人工选取的示例，按发报时刻打开</small></div>
+      <div class="control"><button data-example="a">OKX · 12 月 23 日 BTC 三买</button><button data-example="b">OKX · 12 月 21 日 BTC 三卖</button>
+      <button data-example="c">币安 · 12 月 9 日 BTC 一卖</button><button data-example="d">OKX · 2025 年 ETH 一买</button></div>
+    </section>
+    <details class="panel meta"><summary>研究口径、统计限制和明细表</summary>
+      <p>五分钟 BTC、ETH USDT 永续。原极值持续有效且在 48 根内正式确认才算结构命中。所有层的价格与结构统计都要求收盘后另有 48 根连续行情，区间末四小时内未满期的发报不打分。平价计未顺向，卖点方向取反。1 bp 为 0.01%。没有模拟下单、资金费、手续费或滑点。</p>
+      <p>快验条件满足时，若处理包含后极值右侧的标准柱至少留出 0.25 ATR，且本币有符号分数大于零，首次触发方向观察。正式同向独立使用正式确认当根的分数，不推迟或改动确认。分数来自周一更新的滚动估计，仅用周界前完整结束的六根标签。分数不代表概率。</p>
+      <p>2021 至 2023 年与仓库前两段用于研究选择。2024 年至 2025 年 8 月 18 日前按年分别截尾，合并行不重复计数。这段用于检验规则能否迁移到较早行情。1.0.1 的零量修正和正式同向比较是在看过首轮结果后追加的。币安与 OKX 的行情相关，不是独立的未来盲测。12 月补查只有四个周组，OKX 与仓库末段重合。全样本区间按两币同一 UTC 周共同重抽一万次估计，无法消除选型偏差。</p>
+      <div class="links" id="links"></div>
+    </details>
+  </div>
+  <div id="replay" hidden>
+    <section class="panel">
+      <div class="heading line">
+        <div class="control" id="choose"><select id="layer" aria-label="提示阶段"></select><select id="case" aria-label="按发报时间选择"></select></div>
+        <div class="control"><button id="prev">上一个</button><button id="next">下一个</button><button id="random">随机一例</button></div>
+      </div>
+      <div class="under" id="loading" aria-live="polite">只列满 48 根的记录。定位到发报收盘，逐根播放时才揭晓后续路径。</div>
+    </section>
+    <div id="scene" class="plays">
+      <section class="panel price-chart">
+        <div class="line"><h2 id="ticker"></h2><span class="stamp" id="asof"></span></div>
+        <canvas id="candles" role="img" aria-label="逐根收盘价格，后续价格随播放显示"></canvas>
+        <div id="ohlc"></div>
+        <div class="scrub"><input type="range" min="0" max="48" value="0" id="cursor" aria-label="距发报根数"><span id="step"></span></div>
+        <div class="line"><div class="control"><button id="back">− 1</button><button class="primary" id="run">播放</button><button id="forward">+ 1</button><select id="speed" aria-label="速度"><option value="900">1×</option><option value="450">2×</option><option value="160">5×</option></select></div>
+        <div class="control"><button id="reset">发报</button><button id="six">第 6 根</button><button id="end">第 48 根</button></div></div>
+      </section>
+      <aside class="panel checks" id="checks"></aside>
+    </div>
+    <div class="panel pad samples" id="chronicle" hidden></div>
+    <div class="panel meta"><details><summary>核对当前版本与时间依据</summary><div id="evidence"></div></details></div>
+  </div>
+  <footer class="dim"><span>chan-price-1.0.1　·　chan-split-1.0　·　五分钟已收盘行情</span><span>结构确认率和价格顺向率分别计算，均不代表实盘胜率</span></footer>
+</main>
+<script>
+'use strict'
+const DB=/*DATA*/
+/*SCRIPT*/
+</script>
+</body>
+</html>

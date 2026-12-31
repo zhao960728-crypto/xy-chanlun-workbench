@@ -81,7 +81,9 @@ internal static class Study
             throw new InvalidDataException("区间前连续收盘不足 50 根，请减少天数或缩短周期");
         token.ThrowIfCancellationRequested();
         var rules = Signals.Build(frame,start,end);
-        var runs = rules.Select(rule=>Replay(data,p,rule,first,until,token)).ToArray();
+        var runs = new Run[rules.Length];
+        ParallelRun.For(0, rules.Length, token, idx =>
+            runs[idx] = Replay(data, p, rules[idx], first, until, token));
         string note = p.Sample switch { "early"=>"历史前段 · 调参区", "late"=>"历史后段 · 留段复核", _=>"历史全段 · 探索" };
         return new(Version,"严格笔 · 固定核心 · MACD 柱面积 · UTC 合成 · 仅分钟底本",
             note + "。历史数据可能已参与研究，不作独立样本外或实盘表现。", Execution, p,

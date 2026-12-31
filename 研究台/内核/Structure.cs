@@ -9,6 +9,10 @@ internal sealed class Structure
     readonly SignalRevision[] journal;
     readonly SignalRevision[] candidates;
     readonly double[] upArea, downArea;
+    readonly List<TurnProgress> progress = [];
+    internal IEnumerable<TurnProgress> Progress => progress;
+    internal (string Status,long? At,string Note) Outcome(SignalRevision r,long through) =>
+        centers.Ledger.Outcome(r,through);
 
     internal Structure(TimeFrame input)
     {
@@ -53,6 +57,14 @@ internal sealed class Structure
                 centers.ObserveDraft(pens, turns.Draft, at);
             }
             if (h != 0) centers.ObserveMomentum(at, Math.Sign(h));
+            if (centers.Ledger.HasPending)
+            {
+                var state=turns.Progress(i);
+                int follow=centers.Ledger.PendingFollow(state.Side);
+                if (follow>0 && turns.Draft is {} draft)
+                    state=state with { Crosses=segment.WouldCross(pens,draft.To with {ConfirmedAt=at},follow) };
+                progress.Add(state);
+            }
         }
         // A slot may change more than once at a close. Only its final visible candidate is actionable.
         journal = centers.Ledger.Until(long.MaxValue);
@@ -106,7 +118,38 @@ internal sealed class Structure
         return journal[Math.Max(0,n-limit)..n];
     }
 
+    internal IEnumerable<SignalRevision> RecentConfirmed(long through, int limit)
+    {
+        int n = HistoryIndex.After(journal, through, x => x.ObservedAt);
+        for (int j=n-1; j>=0 && limit>0; j--)
+        {
+            if (journal[j].Phase!=SignalPhase.Confirmed) continue;
+            yield return journal[j];
+            limit--;
+        }
+    }
+
+    // 各槽位只取指定收盘结束时仍然有效的版本。不能靠固定长度的最近事件列表推断。
+    internal IEnumerable<SignalRevision> Pending(long at) =>
+        centers.Ledger.CandidatesBetween(at, at).Where(r => r.Signal.Valid);
+
+    internal bool VisiblePreview(SignalRevision r) =>
+        r.Pending && r.Signal.Valid && centers.Ledger.NextAt(r) != r.ObservedAt;
+
     internal CenterReading? Center(long at) => centers.MovementAt(at);
+    // 主图裁剪按极值位置取笔。计时另按真实确认时刻，保留左窗之前最后一次，避免误报结构停滞。
+    internal long[] PenCloses(long start,long at)
+    {
+        int i=Math.Max(0,HistoryIndex.After(pens,start,x=>x.ConfirmedAt)-1);
+        int end=HistoryIndex.After(pens,at,x=>x.ConfirmedAt);
+        var times=new List<long>();
+        for(;i<end;i++)
+        {
+            long t=pens[i].ConfirmedAt;
+            if(times.Count==0 || times[^1]!=t)times.Add(t);
+        }
+        return times.ToArray();
+    }
     internal ChartZone[] Zones(long start, long at) => centers.Between(start, at, at);
     internal StrokeMark[] Marks(long start, long at, bool upper)
     {

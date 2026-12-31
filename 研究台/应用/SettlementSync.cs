@@ -15,8 +15,7 @@ internal sealed class SettlementSync(MarketArchive archive,HttpClient client)
 
     async Task<JsonElement> Request(string path,CancellationToken token)
     {
-        using var response=await client.GetAsync("https://www.okx.com/api/v5/"+path,token);
-        response.EnsureSuccessStatusCode();
+        using var response=await QuoteSync.GetWithRetryAsync(client,"https://www.okx.com/api/v5/"+path,token);
         using var data=JsonDocument.Parse(await response.Content.ReadAsStringAsync(token));
         var root=data.RootElement;
         if(root.GetProperty("code").GetString()!="0")throw new InvalidDataException("公开附表接口状态异常");

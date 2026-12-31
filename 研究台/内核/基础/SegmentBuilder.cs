@@ -14,6 +14,8 @@ internal sealed class SegmentBuilder
         PriceRange? pendingRight;
         public Proof? Found {get;private set;}
         public int Candidate=>Found?.Peak??centerPeak;
+        // 搜索游标的字段均为值类型，投影时独立推进，不改变正式线段。
+        internal FeatureSearch Copy()=>(FeatureSearch)MemberwiseClone();
         public void Retry()
         {
             // 前一窗口不能构成分型。平移一个原始特征元素，重新处理可能属于下一分型的元素。
@@ -77,6 +79,25 @@ internal sealed class SegmentBuilder
     }
 
     readonly List<FeatureSearch> searches=new();
+    sealed class WithDraft(IReadOnlyList<StrokeMark> units,StrokeMark draft) : IReadOnlyList<StrokeMark>
+    {
+        public int Count=>units.Count+1;
+        public StrokeMark this[int index]=>index==units.Count?draft:units[index];
+        public IEnumerator<StrokeMark> GetEnumerator()=>units.Append(draft).GetEnumerator();
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator()=>GetEnumerator();
+    }
+
+    // 类二延续要求不跨上级段端点。只追加此刻已知的候选端点，检查若按此价成笔，原链会否断开。
+    internal bool WouldCross(IReadOnlyList<StrokeMark> units,StrokeMark draft,int follow)
+    {
+        int second=units.Count-2*follow;
+        if (follow<=0 || second<0 || units[second].Chain!=draft.Chain) return false;
+        var copy=new SegmentBuilder { origin=origin,cursor=cursor,dir=dir,provisional=provisional,Direction=Direction };
+        foreach(var search in searches)copy.searches.Add(search.Copy());
+        List<StrokeMark> additional=[];
+        copy.Add(new WithDraft(units,draft),units.Count,additional);
+        return additional.Any(p=>p.Time>units[second].Time && p.Time<draft.Time);
+    }
     int origin=-1,cursor,dir,provisional=-1;
     public int? Direction {get;private set;}
     public Sketch? Draft(IReadOnlyList<StrokeMark> units)

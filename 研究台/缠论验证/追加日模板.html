@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>12 月 26 日 · 追加日逐根回放 | XY 行情研究</title>
+<style>
+:root{color-scheme:dark;--bg:#0b121c;--panel:#121e2b;--fg:#eaf2fc;--muted:#9fb2c8;--line:#28384a;--a:#5de7c9;--pos:#53dcb5;--neg:#ff888d;--amber:#f1c979;--blue:#97bcf9;--num:ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;font:14px/1.55 'Segoe UI','Microsoft Yahei UI',sans-serif;background:var(--bg);color:var(--fg);font-variant-numeric:tabular-nums}main,header>div{width:min(1400px,94%);margin:auto}header{background:#0f1a27;border-bottom:1px solid var(--line)}header>div,.row,.buttons,.legend{display:flex;align-items:center;flex-wrap:wrap;gap:10px}.row,header>div{justify-content:space-between}header>div{height:56px}.brand{font-weight:700}.brand b{color:var(--a);margin-right:8px;font-weight:800;font-size:18px;font-style:italic}a{color:var(--a);text-decoration:none}a:hover{text-decoration:underline}h1,h2,p{margin:0}h1{font-size:clamp(22px,2vw,30px);letter-spacing:.02em;line-height:1.3}h2{font-size:16px}p,.muted,small,.legend{color:var(--muted)}small,.legend{font-size:12px}.heading{margin:22px 0 15px;align-items:flex-end}.heading p{margin-top:6px;font-size:13px}.panel{border:1px solid var(--line);border-radius:12px;background:var(--panel);min-width:0}
+button,select{color:var(--fg);background:#172738;border:1px solid #304257;border-radius:7px;min-height:34px;font:inherit;font-size:13px;padding:5px 12px;cursor:pointer}button:hover:not(:disabled),select:hover{background:#20384b;border-color:#59809c}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--a);outline-offset:3px}button:disabled{opacity:.4;cursor:default}button.primary{background:var(--a);color:#08271f;font-weight:700;border-color:transparent;min-width:85px}button.primary:hover:not(:disabled){background:#a4f5dc;color:#081b16}.buttons{gap:6px}.control{padding:15px 19px}.stamp{font:700 21px/1.2 var(--num);color:var(--a)}.time .muted{font-size:12px;margin-top:3px}.ruler{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:16px;margin-top:14px;font:12px var(--num);color:var(--muted)}input{margin:0;width:100%;accent-color:var(--a);cursor:ew-resize}
+.tiles,.charts{display:grid;gap:12px;margin:12px 0}.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}.tiles>div{padding:12px 17px}.tiles span{display:block;font-size:12px;color:var(--muted)}.tiles b{display:block;font:650 22px/1.3 var(--num);margin:4px 0}.tiles small{display:block;font-size:11.5px}.charts{grid-template-columns:repeat(2,minmax(0,1fr))}.chart{padding:13px 16px 0}.chart .row{gap:4px}.chart h2{font-size:15px}.spot{font:600 17px var(--num)}.candles{width:100%;height:245px;display:block}.ohlc{font:12px var(--num);margin:6px 0 1px;color:var(--muted);min-height:16px}.chart small{font-weight:400}.legend{gap:13px}.legend b{font:600 14px var(--num);margin-right:4px}.pos{color:var(--pos)}.neg{color:var(--neg)}.gold{color:var(--amber)}.cyan{color:var(--a)}.blue{color:var(--blue)}
+.ledger{overflow:hidden}.ledger .top{padding:13px 18px}.toggle{display:flex;gap:5px}.toggle button{border-color:transparent;background:none;padding-inline:10px;color:var(--muted);min-height:28px}.toggle button[aria-pressed=true]{background:#1c393c;color:var(--a)}.table{overflow:auto}table{border-collapse:collapse;width:100%;text-align:right;font:13px/1.5 var(--num)}th,td{padding:10px 13px;white-space:nowrap;border-top:1px solid var(--line)}th{color:var(--muted);font:12px 'Microsoft YaHei UI',sans-serif;background:#172533}th:first-child,td:first-child{text-align:left;padding-left:18px}td:last-child,th:last-child{padding-right:18px}td:nth-child(2),td:nth-child(3),td:nth-child(5),td:nth-child(8){font:13px 'Microsoft Yahei UI',sans-serif}.now{background:#163438}.link{padding:0;background:transparent;border:none;color:var(--blue);min-height:24px}.link:hover:not(:disabled){text-decoration:underline;background:none}.empty{padding:20px;color:var(--muted);text-align:center}.notes{padding:11px 17px;border-top:1px solid var(--line);font-size:12px}footer{margin:15px 0 25px}footer a{font-size:12px}
+@media(max-width:1050px){.control>.row{align-items:flex-start}.chart{padding:12px 10px 0}.table{font-size:12px}.tiles>div{padding:11px 12px}.candles{height:215px}td,th{padding:9px}.control{padding:13px}}
+@media(max-width:850px){.charts{grid-template-columns:1fr}.tiles{grid-template-columns:1fr 1fr}.buttons{margin-top:4px}.stamp{font-size:18px}button,select{padding:5px 9px}.ruler{gap:7px}.heading{margin-top:16px}.chart{padding:12px 14px 0}.ledger .top{padding:12px}.candles{height:206px}}
+@media(max-width:850px){thead{display:none}table,tbody{display:block}tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;border-top:1px solid var(--line);padding:12px 14px}td,td:first-child,td:last-child{display:block;padding:0;text-align:left;white-space:normal;border:none}td::before{content:attr(data-label);display:block;font:11px 'Microsoft YaHei UI',sans-serif;color:var(--muted);margin-bottom:2px}.link{min-height:0}.tiles{gap:7px}.tiles b{font-size:18px}.heading p{max-width:36em}.ohlc{font-size:11px}.ruler{grid-template-columns:1fr 1fr;gap:5px}.ruler span:last-child{text-align:right}.ruler input{grid-row:1;grid-column:1/-1}.buttons button,.buttons select{font-size:12px}.stamp{font-size:18px}.tiles small{font-size:11px}.ledger .top .muted{display:none}header>div{height:50px}.brand{font-size:13px}header a{font-size:12px}.empty{grid-column:1/-1}}
+</style></head>
+<body><header><div><div class="brand"><b>XY</b>行情研究　<span class="muted">/　五分钟</span></div><a href="../../打开方向核验.html">历史对照 ↗</a></div></header>
+<main>
+  <div class="row heading"><div><h1>快验之后，价格走了哪边？</h1><p>OKX · 2026 年 12 月 26 日追加行情　｜　两币同步回放　｜　北京时间</p></div>
+  <div class="legend"><span><b class="blue">△</b>精选</span><span><b class="gold">◇</b>快验</span><span><b class="cyan">●</b>严格确认</span></div></div>
+  <section class="panel control">
+    <div class="row"><div class="time"><div id="stamp" class="stamp"></div><div class="muted" id="count"></div></div>
+      <div class="buttons"><button id="home">从头</button><button id="prev">上个快验</button><button id="left" aria-label="后退一根">− 1</button><button id="play" class="primary">▶ 播放</button><button id="right" aria-label="前进一根">+ 1</button><button id="next">下个快验</button><button id="last">收尾</button><select aria-label="播放速度" id="speed"><option value="1050">1×</option><option selected value="525">2×</option><option value="210">5×</option></select></div>
+    </div>
+    <div class="ruler"><span>12/26 10:55</span><input type="range" id="cursor" min="0" aria-label="逐根回放截止"><span>12/27 08:00</span></div>
+  </section>
+  <section class="tiles">
+    <div class="panel"><span>快验首报</span><b id="issued"></b><small id="parts"></small></div>
+    <div class="panel"><span>原极值已确认 / 已报</span><b id="hits"></b><small id="pending"></small></div>
+    <div class="panel"><span>六根顺向 / 价格已揭晓</span><b id="price"></b><small id="waiting"></small></div>
+    <div class="panel"><span>满 48 根 · 六根顺向</span><b id="mature"></b><small id="mean"></small></div>
+  </section>
+  <section class="charts" id="charts"></section>
+  <section class="panel ledger">
+    <div class="row top"><h2>截至本柱的记录</h2><small class="muted">点时间回到当根　·　最新在前</small><div class="toggle"><button id="all" aria-pressed="true">全部阶段</button><button id="only" aria-pressed="false">只看快验</button></div></div>
+    <div class="table"><table><thead><tr><th>出现时间</th><th>点名与版本</th><th>阶段</th><th>当时收盘</th><th>原极值状态</th><th>次开参考</th><th>六根变化</th><th>统计状态</th></tr></thead><tbody id="lines"></tbody></table></div>
+    <p class="notes">图中只画已经收盘的五分钟线。每条记录从出现后次根开盘计到第六根收盘，卖点取反，平价计未顺向。价格满六根揭晓，满 48 根才进入统计。精选与快验同柱可重合。每根五分钟，1 bp 为 0.01%。</p>
+  </section>
+  <footer class="row"><small>可用 ← → 步进，空格播放或暂停。单日仅作时钟核查，未模拟交易及费用。</small><a href="../../验证结论.md">方法与完整结果 ↗</a></footer>
+</main>
+<script>
+const log=/*LEDGER*/
+const $=id=>document.getElementById(id)
+const W=300000, at=i=>log.start+i*W, idx=t=>(t-log.start)/W,total=idx(log.end)
+const date=t=>new Date(t+8*3600000).toISOString().slice(5,16).replace('T',' ').replace('-','/')
+const short=t=>date(t).slice(-5)
+const px=(val,c)=>val.toLocaleString('en-US',{minimumFractionDigits:c==='BTC'?1:2,maximumFractionDigits:c==='BTC'?1:2})
+const style=v=>v>0?'pos':v<0?'neg':'muted'
+const bp=v=>`${v>0?'+':''}${(v*1e4).toFixed(2)} bp`
+const cues=[...new Set(log.signals.filter(x=>x.quick).map(x=>idx(x.at)))]
+const escapeText=s=>s.replace(/[<>&"]/g,x=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[x]))
+let timer=null,pos=0,only=false
+$('cursor').max=total
+$('charts').innerHTML=['BTC','ETH'].map(c=>`<article class="panel chart"><div class="row"><h2>${c} / USDT <small>永续</small></h2><span class="spot" id="px${c}"></span></div><div class="ohlc" id="ohlc${c}"></div><canvas class="candles" id="chart${c}" role="img" aria-label="${c} 五分钟已见价格"></canvas></article>`).join('')
+function chart(coin,t,rows){
+  const canvas=$('chart'+coin)
+  const w=canvas.clientWidth,h=canvas.clientHeight,d=window.devicePixelRatio||1
+  if(!w||!h)return
+  canvas.width=Math.round(d*w);canvas.height=Math.round(d*h)
+  const g=canvas.getContext('2d')
+  g.scale(d,d)
+  const m=w>490?60:36
+  const data=log.bars[coin].filter(b=>b[0]<=t).slice(-m)
+  const last=data.at(-1)
+  const [end,o,h0,l0,c]=last
+  const quote=$('px'+coin)
+  quote.textContent=px(c,coin)
+  quote.className='spot '+style(c-o)
+  $('ohlc'+coin).textContent=`开 ${px(o,coin)}　高 ${px(h0,coin)}　低 ${px(l0,coin)}`
+  const lo=Math.min(...data.map(b=>b[3])), hi=Math.max(...data.map(b=>b[2]))
+  const gap=Math.max((hi-lo)*.16,c*.00005)
+  const top=14,bottom=h-26,area=w-74,dx=area/(m+1)
+  const x=i=>(i+.65)*dx, y=p=>top+(bottom-top)*(hi+gap-p)/(hi-lo+2*gap)
+  const rule=(a,b,u,v,color,dots=[])=>{
+    g.beginPath();g.moveTo(a,b);g.lineTo(u,v);g.strokeStyle=color;g.setLineDash(dots);g.stroke();g.setLineDash([])
+  }
+  g.font='11px Consolas,monospace';g.textBaseline='middle'
+  for(let j=0;j<5;j++){
+    const p=lo+(hi-lo)*j/4
+    rule(0,y(p),area,y(p),'#223548')
+    if(Math.abs(y(p)-y(c))>18){
+      g.fillStyle='#9cb1c9';g.textAlign='right';g.fillText(px(p,coin),w-3,y(p))
+    }
+  }
+  for(let j=0;j<data.length;j++){
+    const [time,open,high,low,close]=data[j]
+    if((time/W)%12===0 && x(j)>17 && x(j)<area-22){
+      rule(x(j),top,x(j),bottom,'#213446')
+      g.textAlign='center';g.fillStyle='#93a9bf';g.fillText(short(time),x(j),h-11)
+    }
+    const color=close>=open?'#41caa5':'#f47984'
+    rule(x(j),y(high),x(j),y(low),color)
+    g.fillStyle=color;g.fillRect(x(j)-.32*dx,Math.min(y(open),y(close)),Math.max(2,.64*dx),Math.max(1,Math.abs(y(open)-y(close))))
+  }
+  const key=last[4]>=last[1]?'#51dbb8':'#ff9299'
+  rule(0,y(c),area,y(c),key,[2,4])
+  g.fillStyle=key;g.fillRect(area,y(c)-9,w-area,18);g.fillStyle='#081822';g.textAlign='right';g.fillText(px(c,coin),w-4,y(c))
+  const pins=rows.filter(r=>r.coin===coin && r.at>=data[0][0])
+  const used=[]
+  for(const r of pins){
+    const i=(r.at-data[0][0])/W, a=x(i), b=y(r.close)
+    const color=r.formal?'#5de7c9':r.quick?'#ffda87':'#a7caff'
+    const label=(r.formal?'确':r.quick?'快':'精')+(r.side===1?'买':'卖')
+    const u=Math.min(area-18,Math.max(17,a))
+    const dir=r.side===1?1:-1
+    const options=[dir*31,dir*55,-dir*31,-dir*55,dir*78,-dir*78,dir*100,-dir*100]
+    const v=options.map(n=>Math.round(b+n)).find(k=>k>=10&&k<=bottom-6&&!used.some(([x,y])=>Math.abs(u-x)<36&&Math.abs(k-y)<21))
+    if(v!=null){
+      used.push([u,v])
+      rule(a,b,u,v,color,[2,2])
+      g.fillStyle='#0e1b29';g.fillRect(u-16,v-9,32,18)
+      g.strokeStyle=color;g.strokeRect(u-16,v-9,32,18)
+      g.textAlign='center';g.fillStyle=color;g.font='11px Microsoft YaHei UI,sans-serif';g.fillText(label,u,v)
+    }
+  }
+  for(const r of pins){
+    const a=x((r.at-data[0][0])/W),b=y(r.close)
+    g.beginPath()
+    if(r.formal)g.arc(a,b,4,0,Math.PI*2)
+    else if(r.quick){g.moveTo(a,b-5);g.lineTo(a+5,b);g.lineTo(a,b+5);g.lineTo(a-5,b)}
+    else {g.moveTo(a,b-5);g.lineTo(a+5,b+4);g.lineTo(a-5,b+4)}
+    g.closePath()
+    g.fillStyle=r.formal?'#5de7c9':'#0d1623';g.strokeStyle=r.formal?'#081d20':r.quick?'#ffda87':'#a7caff'
+    g.lineWidth=1.7;g.fill();g.stroke();g.lineWidth=1
+  }
+}
+function present(t){
+  return log.signals.filter(r=>r.at<=t).map(r=>{
+    const result=r.result?.at<=t?r.result:null
+    const path=r.path?.at<=t?r.path:null
+    const age=(t-r.at)/W
+    const entry=age>=1?log.bars[r.coin].find(b=>b[0]===r.at+W)[1]:null
+    return {...r,result,path,age,entry,hit:result?.status==='原极值确认'}
+  })
+}
+const first=(x,n)=>n?x+' / '+n:'—'
+function repaint(){
+  const t=at(pos)
+  $('cursor').value=pos
+  $('stamp').textContent=date(t)
+  $('count').textContent=`已推进 ${pos} / ${total} 根　·　北京时间收盘`
+  const events=present(t)
+  const active=events.filter(r=>r.quick)
+  const seen=active.filter(r=>r.path)
+  const mature=seen.filter(r=>r.age>=48)
+  const pending=active.filter(r=>!r.result&&r.age<48).length
+  const success=a=>first(a.filter(r=>r.path.move>0).length,a.length)
+  $('issued').textContent=active.length
+  $('parts').textContent=`延伸 ${active.filter(r=>r.extension).length}　分型 ${active.filter(r=>!r.extension).length}`
+  $('hits').textContent=first(active.filter(r=>r.hit).length,active.length)
+  $('pending').textContent=`待确认 ${pending}　未兑现 ${active.filter(r=>!r.hit&&(r.result||r.age>=48)).length}`
+  $('price').textContent=success(seen)
+  $('waiting').textContent=`尚未满六根 ${active.length-seen.length} 条`
+  $('mature').textContent=success(mature)
+  $('mean').textContent=mature.length?'方向均值 '+bp(mature.reduce((s,r)=>s+r.path.move,0)/mature.length):'暂无满期快验'
+  for(const code of ['BTC','ETH'])chart(code,t,events)
+  const names=Array.from(document.querySelectorAll('thead th'),e=>e.textContent)
+  const lines=(only?active:events).slice().reverse()
+  $('lines').innerHTML=lines.map(r=>{
+    const desc=r.formal?'严格确认'+(r.both?' · 双段':r.aligned?' · 同向':''):(r.selected&&r.quick?'精选 / ':'')+
+      (r.quick?(r.extension?'快验 · 延伸':'快验 · 分型'):r.selected?'精选':'观察')
+    const state=r.formal?'当根确认':r.hit?`已确认 · 早 ${(r.result.at-r.at)/W} 根`:r.result?escapeText(r.result.status):r.age>=48?'超时':'等待确认'
+    const stage=r.path?`<span class="${style(r.path.move)}">${bp(r.path.move)}</span>`:`还需 ${6-r.age} 根`
+    const cells=[`<button class="link" data-i="${idx(r.at)}">${date(r.at)}</button>`,
+      `<span class="${r.side>0?'pos':'neg'}">${r.coin} ${escapeText(r.name)} v${r.version}</span>`,
+      `<span class="${r.formal?'cyan':r.quick?'gold':'blue'}">${desc}</span>`,
+      px(r.close,r.coin),state,r.entry==null?'待次根':px(r.entry,r.coin),stage,r.age>=48?'满 48 根':`${r.age} / 48 根`]
+    return `<tr class="${r.at===t?'now':''}">${cells.map((s,k)=>`<td data-label="${names[k]}">${s}</td>`).join('')}</tr>`
+  }).join('')||'<tr><td colspan="8" class="empty">当前还没有发报。按“下个快验”或向右逐根推进。</td></tr>'
+  $('left').disabled=$('home').disabled=pos===0
+  $('right').disabled=$('last').disabled=pos===total
+  $('prev').disabled=!cues.some(i=>i<pos);$('next').disabled=!cues.some(i=>i>pos)
+}
+function stop(){
+  clearInterval(timer);timer=null;$('play').textContent='▶ 播放'
+}
+function seek(i,manual=true){
+  if(manual)stop()
+  pos=Math.max(0,Math.min(total,Math.round(i)))
+  repaint()
+  if(pos===total)stop()
+}
+function play(){
+  if(timer!==null){stop();return}
+  if(pos===total)seek(0)
+  $('play').textContent='Ⅱ 暂停'
+  timer=setInterval(()=>seek(pos+1,false),Number($('speed').value))
+}
+$('home').onclick=()=>seek(0);$('last').onclick=()=>seek(total)
+$('left').onclick=()=>seek(pos-1);$('right').onclick=()=>seek(pos+1)
+$('next').onclick=()=>seek(cues.find(i=>i>pos)??pos)
+$('prev').onclick=()=>seek(cues.findLast(i=>i<pos)??pos)
+$('play').onclick=play
+$('cursor').oninput=e=>seek(+e.target.value)
+$('speed').onchange=()=>{if(timer){stop();play()}}
+$('lines').onclick=e=>{const b=e.target.closest('[data-i]');if(b)seek(+b.dataset.i)}
+for(const id of ['all','only'])$(id).onclick=()=>{
+  only=id==='only'
+  $('all').setAttribute('aria-pressed',!only);$('only').setAttribute('aria-pressed',only);repaint()
+}
+document.addEventListener('keydown',e=>{
+  if(e.altKey||e.metaKey||e.ctrlKey||['SELECT','INPUT'].includes(e.target.tagName))return
+  if(e.key==='ArrowLeft'){e.preventDefault();seek(pos-1)}
+  if(e.key==='ArrowRight'){e.preventDefault();seek(pos+1)}
+  if(e.code==='Space'&&!['BUTTON','A'].includes(e.target.tagName)){e.preventDefault();play()}
+})
+addEventListener('resize',repaint)
+const chosen=location.hash.match(/^#q([1-4])$/)
+seek(cues[chosen?Number(chosen[1])-1:0]??0)
+</script></body></html>

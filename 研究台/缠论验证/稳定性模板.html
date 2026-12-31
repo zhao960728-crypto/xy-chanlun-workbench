@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>缠论买卖点 · 长期顺向率研究</title>
+<style>
+/*COMMON*/
+#bar{display:flex;gap:10px;align-items:end;padding:14px;flex-wrap:wrap}
+#bar label{flex:1 1 100px}
+#bar label.wide{flex:1.2 1 130px}
+#bar select{height:34px}
+#bar button{height:34px;min-width:70px}
+#bar .divider{height:32px;width:1px;background:var(--line)}
+#bar .warn{max-width:280px;font-size:12px;color:var(--muted)}
+#jump{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-top:15px}
+a{color:var(--ocean);text-decoration:none;font-weight:600}
+a:hover{text-decoration:underline}
+main a{font-size:13px}
+#hero{padding:18px 20px;display:grid;grid-template-columns:minmax(0,1fr) 308px;gap:18px;margin-top:14px}
+#hero>div{min-width:0}
+#spark{width:100%;display:block;overflow:visible;touch-action:pan-y;margin-top:12px;cursor:crosshair}
+#spark text{fill:var(--muted);font-size:12px}
+#cursorBox{padding:15px;background:#f2f7f8;border-radius:10px}
+#cursorBox p{margin-top:9px}
+#cursorBox h3{font-size:15px}
+#cursorBox .slice{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:9px 0;border-bottom:1px solid #dae4e7;align-items:center}
+#cursorBox .slice:last-child{border:0}
+.slice strong{font-size:20px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;vertical-align:middle;margin-right:7px;background:var(--c)}
+#tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:5px 0 11px}
+#slider{flex:1 0 110px;min-width:100px}
+#tools button{padding:5px 9px}
+#legend button{display:flex;align-items:center;gap:0;border:0;background:transparent;color:var(--ink);padding:4px 0;font-size:13px;opacity:.5}
+#legend button[aria-pressed=true]{opacity:1}
+#legend button[aria-pressed=false]{text-decoration:line-through}
+#legend button:disabled{opacity:1}
+.space{margin-top:14px}
+.note{line-height:1.75}
+.warnLine{padding:11px 14px;background:var(--soft);border-radius:8px;margin:10px 0 0;line-height:1.8;font-size:13px}
+.warnLine b{font-weight:650}
+#method .warnLine{background:#fff6e6;color:#784320}
+tr.highlight td{background:var(--mint)}
+#method table button{text-align:left}
+#method .scroll td{padding:9px}
+#method .row{gap:10px}
+#method tbody td small{display:block}
+#method table .link{white-space:normal}
+#policyCards{display:grid;grid-template-columns:1.18fr 1fr;gap:14px;margin-top:14px}
+#policyCards>*{min-width:0}
+#policyNumbers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:14px 0}
+#policyNumbers strong,#policyNumbers small{display:block}
+#policyNumbers strong{font-size:20px}
+.actions select{padding:5px 7px}
+.measures{line-height:1.9;font-size:13px;color:var(--muted)}
+#lab ul{padding:2px 0 0 20px;font-size:13px;line-height:1.85;margin-bottom:5px}
+#lab li{padding:2px 0}
+.labnav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.labnav a{display:block;border:1px solid var(--line);border-radius:9px;padding:13px 14px;line-height:1.7}
+.labnav a:hover{background:var(--mint);text-decoration:none}
+.labnav small{display:block;font-weight:400}
+#status{background:white;border-radius:12px}
+nav button{transition:none}
+#historyNote button{padding:4px 9px;font-size:12px}
+#historyNote .row{margin-bottom:5px}
+#historyNote{margin-top:0}
+#guide{line-height:1.8;font-size:13px}
+#guide p{margin-top:8px}
+#trendNote,#axisNote{margin:12px 0 0}
+@media(max-width:1140px){#hero{grid-template-columns:minmax(0,1fr) 245px}#bar label{flex:1 1 18%}#bar label.wide{flex-basis:18%}#bar .divider{display:none}#bar .warn{max-width:initial;flex-basis:100%}}
+@media(max-width:960px){#hero,#policyCards{grid-template-columns:1fr}.labnav{grid-template-columns:repeat(2,minmax(0,1fr))}#selected{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}#cursorBox .slice:nth-last-child(2){border:none}#bar label,#bar label.wide{flex-basis:23%}#spark text{font-size:14px}nav button{padding:7px 9px}.brand h1{font-size:18px}}
+@media(max-width:750px){#bar{gap:9px;padding:12px}#hero{padding:14px}#bar label,#bar label.wide{flex-basis:30%}.brand svg{width:30px}nav button{padding:7px 6px;font-size:13px}.brand h1{font-size:17px}.brand p{font-size:11px}#tools{gap:6px}#legend{gap:10px}.row .note{max-width:100%}#spark text{font-size:15px}#cursorBox{padding:10px}#selected .slice strong{font-size:17px}}
+@media(max-width:525px){.labnav{grid-template-columns:1fr}#bar label,#bar label.wide{flex-basis:45%}#bar .warn{flex-basis:100%}#hero{padding:12px;gap:9px}#tools button{padding:4px 8px}#spark text{font-size:17px}#selected{grid-template-columns:1fr}#cursorBox .slice:nth-last-child(2){border-bottom:1px solid #dae4e7}#cursorBox .slice{padding:5px 0;grid-template-columns:1fr 1fr}#selected .slice small:last-child{text-align:right}#policyNumbers{grid-template-columns:1fr 1fr}#tools #slider{order:-1;flex-basis:100%}#legend{gap:3px 9px}#legend button{font-size:12px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<div class="brand"><svg viewBox="0 0 48 48" width="46" height="46" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#1b4356"/><path d="M7 29L16 19L26 26L40 10" fill="none" stroke="#97ecd5" stroke-linecap="round" stroke-width="3"/><path d="M7 37L16 31L26 34L40 24" fill="none" stroke="#f5c774" stroke-linecap="round" stroke-width="2"/><circle cx="40" cy="10" r="3.2" fill="#b0ecdf"/></svg>
+<div><h1>缠论买卖点 · 长期顺向率</h1><p>XY 交易研究台　/　BTC、ETH 永续 · 从实际发报收盘起算</p></div></div>
+<nav><button data-tab="0" aria-pressed="true">长期走势</button><button data-tab="1" aria-pressed="false">量价与点型</button><button data-tab="2" aria-pressed="false">提前方案</button></nav>
+</div></header>
+<main class="wrap">
+<div id="status">正在读取文件中的本地行情统计…</div>
+<div id="app" hidden>
+<section class="card" id="bar" aria-label="筛选"></section>
+<div class="row" id="scope"></div>
+<div id="trend">
+<div class="grid stats" id="cards"></div>
+<div class="card" id="hero"><div>
+<div class="row"><h2>过去 116 天的顺向率</h2><button id="windows">导出窗口 CSV</button></div>
+<div class="legend" id="legend"></div>
+<svg id="spark" role="img" aria-label="周移 116 天顺向曲线" viewBox="0 0 900 281"></svg>
+<div id="tools"><button id="before" aria-label="前七日">−7 天</button><input type="range" id="slider" aria-label="滚动窗口序号" min="0" step="1"><button id="after" aria-label="后七日">+7 天</button><button id="peak">此前高点</button><button id="latest">最近一窗</button></div>
+<div id="historyNote" class="warnLine"></div>
+<p class="note">移动滑杆或点选曲线可切换时段。每七天移动一次，窗口高度重叠。满期不足 20 条的点在曲线上留空，右侧仍保留读数。图例可单独开关。</p>
+</div><div id="cursorBox"><h3 id="selectedTitle"></h3><div id="selected"></div><p class="note" id="selectedHint"></p></div></div>
+<div class="grid two">
+<section class="box"><div class="row"><h2>近期比此前高多少</h2><small>全期按同一筛选</small></div><div id="compareHistory"></div><p id="trendNote" class="note"></p></section>
+<section class="box"><div class="row"><h2>高值有多少见</h2><div class="actions"><select id="cluster" aria-label="扰动分块长度"><option value="1">按周</option><option value="4">按连续四周</option></select></div></div><div id="rare"></div></section>
+</div>
+</div>
+<div id="byPoint" hidden>
+<div class="grid stats" id="pointCards"></div>
+<div class="grid two">
+<section class="box"><div class="row"><h2>每类点的方向变化</h2><small>点选行切换点类</small></div><div id="families"></div><p class="note" id="axisNote"></p></section>
+<section class="box"><div class="row"><h2>同类上档和下档</h2><small>按发报时的读数</small></div><div id="grading"></div><div class="warnLine" id="match"></div></section>
+</div>
+<div class="grid two" id="axes"></div>
+<section class="box space"><div class="row"><h2>错开五分钟的起点</h2><button id="grades">导出分层 CSV</button></div><div id="offsets"></div>
+<p class="note">每个起点分别重建结构与量价读数。所选时刻只影响表中高亮的那行。几种起点来自同一行情，不合并样本。</p></section>
+</div>
+<div id="method" hidden>
+<div class="box">
+<div class="row"><h2>不同首报方案的顺向、确认和提前量</h2><div class="actions"><button id="raw" aria-pressed="false">看绝对值</button><button id="methodsCSV">导出方案 CSV</button></div></div>
+<p id="policyTitle" class="note"></p><div id="policyTable"></div>
+<p class="note">点方案名查看条件、分期和偏移。变动均相对原快验。覆盖净增已扣除丢失的原覆盖。各方案独立按编号与跟随层取第一报，不在知道结局后改选。</p>
+</div>
+<div id="policyCards"><section class="box"><h2 id="selectedPlan"></h2><div id="policyNumbers"></div><p id="planText" class="measures"></p><p class="warnLine" id="planGuard"></p></section>
+<section class="box"><h2>同周重抽区间</h2><div id="planCI"></div><p class="note">同一平台两币同周一起重抽 10,000 次，列变化的 95% 区间。区间跨零时，方向仍有不确定性。多次试验未作统一校正。</p></section></div>
+<div class="grid two"><section class="box"><h2>换时段后能否保持</h2><div id="planPeriods"></div></section><section class="box"><h2>改变五分钟起点后能否保持</h2><div id="planShifts"></div></section></div>
+</div>
+<section class="box space" id="lab"><h2>继续逐根查看</h2>
+<div class="labnav">
+<a href="打开量价回放.html">多周期量价与原始信号 ↗<small>226,607 条快验与正式点，可按收盘逐根推进</small></a>
+<a href="打开研究总览.html">临收补报 ↗<small>4,632 个一分钟案例，逐分和仅余一分钟</small></a>
+<a href="../../work/strength-20261227/risk-edge/案例/打开抢先回放.html">延伸抢先 ↗<small>R10 在两个平台的 2,941 次抢先机会</small></a>
+<a href="../../work/strength-20261227/pilot-phase/打开相邻回放.html">多起点同价后撤销 ↗<small>ETH 三买改价过程与已收分钟对照</small></a>
+<a href="../../work/strength-20261227/profile-clock/打开分布比较.html">极值前的量价分布 ↗<small>两所、五起点、12 个等长时段</small></a>
+<a href="../../work/strength-20261227/safety-margin/打开额度核对.html">结构误报与可用额度 ↗<small>逐件核对事前条件及事后结果</small></a>
+</div>
+<details id="guide"><summary>计算口径与适用范围</summary>
+<p>本页全部时间为 UTC。报价后下一分钟开盘到第 30 分钟收盘，买涨卖跌，平价算未顺。预判保留撤销与换价，结构确认要求在 240 分钟内同号、同跟随层且同一极值时价持续有效。顺向和确认使用所有满期首报，未满 240 分钟不计。各窗口独立留窗。这里只检验价格方向，费用和滑点为零，不模拟成交或收益。</p>
+<p>覆盖要求发报及命中都在本段，按本段全部正式点作分母。未提前计零后求全体平均提前量。早十且顺按两头各留 240 分钟的同一批正式点，要求既早十分钟以上又价格顺向。结构确认、覆盖和顺向率的分母不同。多周期为 15 分、1 小时、4 小时各自已收的四根净变动。量比不含当前根，正式读数在正式收盘独立重算。</p>
+<p>前推自 2023 年初起，长期自 2021 年初起，均到 2026-09-01 前。近期为之后的 116 天，截止 2026-12-26 前。全部历史均已研究，前推代表每一刻只用过去的行情和已成熟的训练标签。没有全新盲测。日内与日期波动、两所和五起点相关性、试验次数均会影响结果。原快验和正式点保持不变，新增的临收功能在桌面单独试验，其余提前方案仅作离线研究。</p>
+</details></section>
+<div id="jump"><a href="研究结论.md">完整研究结论</a><a href="专题索引.md">专题和底稿</a><a href="清理记录.md">旧版本与数据清理</a></div>
+<footer>本地研究 · 所有统计均已嵌入本文件 · 其他页面链接需要保留项目目录结构　　XY 2.13.1 / 2026-12-27</footer>
+</div>
+</main>
+<script type="application/octet-stream" id="binary">/*PAYLOAD*/</script>
+<script>
+'use strict'
+const HASH='/*SHA*/'
+/*CODE*/
+</script></body></html>

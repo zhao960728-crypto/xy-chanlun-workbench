@@ -1,0 +1,75 @@
+/* 同类比较始终与原信号同柱。档位用冷色，买卖涨跌仍沿用盘面设置。 */
+#flowReview{width:100%;background:var(--p2);border:1px solid var(--line);text-align:left;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px;padding:7px 8px;margin:0 0 5px;font:12px var(--num)}
+#flowReview:hover{border-color:var(--blue)}
+#flowReview b{display:flex;align-items:center;gap:2px;font-weight:550;color:var(--text)}
+#flowReview small{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+#flowReview span:last-child{text-align:right}
+#flowReview span:last-child b{color:var(--blue);justify-content:flex-end}
+#flowReview svg{width:14px;height:14px}
+.price-study .price-mode{gap:3px}
+.price-study .price-mode button{padding-inline:8px}
+dialog:has(.flow-study){width:min(804px,96vw)}
+.flow-filters,.flow-study .price-caption label{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.flow-filters{display:grid;grid-template-columns:1.15fr 1.25fr 1fr .97fr 1fr}
+.flow-filters label,.flow-study .price-caption label,.flow-study small{font-weight:400;font-size:11.5px;color:var(--muted)}
+.flow-filters label{min-width:0}
+.flow-filters select{width:100%;margin-top:4px}
+.flow-overview,.flow-tiles{display:grid;gap:8px}
+.flow-overview{grid-template-columns:1fr 1.4fr 1fr;border-block:1px solid var(--line);padding:12px 4px;color:var(--mid)}
+.flow-overview div+div{border-left:1px solid var(--line);padding-left:16px}
+.flow-overview small,.flow-group small,.flow-tiles small{display:block}
+.flow-overview b{display:inline-block;color:var(--text);font:600 18px var(--num);margin:2px 5px 0 0}
+.flow-study p{line-height:1.6;margin:9px 0;font-size:12px;color:var(--mid)}
+.flow-groups{border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.flow-group{display:grid;grid-template-columns:minmax(80px,1.1fr) 1.2fr 1.3fr .67fr 1fr 1.15fr;gap:9px;align-items:center;text-align:right;padding:8px 12px;width:100%;font:13px var(--num);background:transparent;border-radius:0}
+.flow-group+.flow-group{border-top:1px solid var(--line)}
+.flow-group span:first-child{text-align:left}
+.flow-group b,.flow-card b{font-weight:600;color:var(--text)}
+.flow-group:hover{background:var(--hover)}
+.flow-group[aria-pressed=true]{background:var(--soft);box-shadow:inset 3px 0 var(--accent)}
+.flow-group[aria-pressed=true] span:first-child b{color:var(--accent)}
+.flow-group:focus-visible{outline:1px solid var(--blue);outline-offset:-2px}
+.flow-group small{margin-top:2px}
+.flow-group .flow-turns{color:var(--mid)}
+.flow-match{display:flex;gap:4px 12px;align-items:center;flex-wrap:wrap;font-size:12px;margin-top:9px;line-height:1.5}
+.flow-match span{color:var(--blue)}
+.flow-match small{margin-left:auto}
+.flow-study p:empty{display:none}
+.flow-range{display:block;border-radius:4px;height:6px;background:var(--line);position:relative}
+.flow-range i{display:block;height:100%;border-radius:4px;background:var(--blue)}
+.flow-range:after{content:"";position:absolute;top:-3px;width:1px;bottom:-3px;background:var(--mid);left:50%}
+.flow-study .price-caption{margin:14px 0 7px;justify-content:flex-start}
+.flow-study .price-caption #flowCsv{margin-left:auto}
+.flow-study .flow-selected{display:block;margin:10px 0 5px}
+.flow-card{border-radius:8px;border:1px solid var(--line);padding:9px 12px;margin:2px 0 9px;background:var(--p2);line-height:1.6}
+.flow-card .row{gap:5px;flex-wrap:wrap}
+.flow-tiles{grid-template-columns:repeat(3,minmax(0,1.3fr)) 1fr .8fr;margin:8px 0;border-block:1px solid var(--line);padding:8px 0}
+.flow-tiles>div{min-width:0}
+.flow-tiles>div b{font-size:14px}
+.flow-tiles .pos{color:var(--up)}
+.flow-tiles .neg{color:var(--down)}
+.flow-prior{color:var(--mid);font-size:12px}
+.flow-prior strong{font-weight:600;color:var(--blue)}
+.flow-card .flow-model{margin-top:5px;line-height:1.7}
+.price-case .flow-evidence>summary{color:var(--blue)}
+.price-case .flow-evidence[open]{padding:4px 0;background:transparent}
+.price-case .flow-evidence .flow-card{margin-top:5px}
+@media(max-width:720px){
+ .flow-group{grid-template-columns:1fr 1.2fr .72fr .95fr 1.05fr;padding:8px;gap:6px}
+ .flow-range{display:none}
+ .flow-filters{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .flow-overview b{font-size:14px}
+ .flow-overview div+div{padding-left:8px}
+ .flow-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:490px){
+ .flow-match small{margin-left:0}
+ .flow-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .flow-group{grid-template-columns:repeat(3,minmax(0,1fr));text-align:left}
+ .flow-group small,.flow-study small{font-size:11px}
+ .flow-overview{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .flow-overview div:last-child{grid-column:1/-1;display:flex;align-items:center;gap:6px;padding-left:0;border:0}
+ .flow-card{padding:8px}
+ .flow-tiles{gap:5px}
+ .flow-study .price-caption{gap:6px}
+}

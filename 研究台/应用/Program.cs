@@ -37,7 +37,7 @@ internal static class Program
                 return 0;
             }
             var proof=Value("--capture");
-            using var form=new DeskWindow(desk.Link,archive.Workspace,proof);
+            using var form=new DeskWindow(desk.Link,archive.Workspace,proof,args.Contains("--devtools"));
             Application.Run(form);
             return form.Status;
         }
@@ -55,22 +55,39 @@ internal static class Program
 
 internal sealed class BrowserTray : ApplicationContext
 {
-    readonly NotifyIcon icon;
+    readonly NotifyIcon? icon;
     readonly ContextMenuStrip menu=new();
+    readonly Icon? customIcon;
+    bool disposed;
 
     internal BrowserTray(string address)
     {
-        menu.Items.Add("打开研究台",null,(_,_)=>Program.Browse(address));
-        menu.Items.Add("关闭本地研究台",null,(_,_)=>ExitThread());
-        icon=new NotifyIcon { Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath)??SystemIcons.Application,
-            Text="XY 研究台 · 右键关闭本地服务",ContextMenuStrip=menu,Visible=true };
-        icon.DoubleClick+=(_,_)=>Program.Browse(address);
-        Program.Browse(address);
+        try
+        {
+            menu.Items.Add("打开研究台",null,(_,_)=>Program.Browse(address));
+            menu.Items.Add("关闭本地研究台",null,(_,_)=>ExitThread());
+            customIcon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            icon=new NotifyIcon { Icon=customIcon??SystemIcons.Application,
+                Text="XY 研究台 · 右键关闭本地服务",ContextMenuStrip=menu,Visible=true };
+            icon.DoubleClick+=(_,_)=>Program.Browse(address);
+            Program.Browse(address);
+        }
+        catch
+        {
+            Dispose(true);
+            throw;
+        }
     }
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing) { icon.Visible=false; icon.Dispose(); menu.Dispose(); }
+        if (disposing && !disposed)
+        {
+            disposed=true;
+            if (icon!=null) { icon.Visible=false; icon.Dispose(); }
+            menu.Dispose();
+            customIcon?.Dispose();
+        }
         base.Dispose(disposing);
     }
 }
@@ -78,42 +95,80 @@ internal sealed class BrowserTray : ApplicationContext
 internal sealed class DeskWindow : Form
 {
     readonly WebView2 web=new() { Dock=DockStyle.Fill, DefaultBackgroundColor=Color.FromArgb(13,17,23) };
+    readonly CancellationTokenSource closed=new();
+    readonly Icon? customIcon;
     readonly string link,workspace;
     readonly string? capture;
+    readonly bool devTools;
+    bool disposed;
     internal int Status {get; private set;}
 
-    internal DeskWindow(string url,string workspace,string? capture)
+    internal DeskWindow(string url,string workspace,string? capture,bool devTools=false)
     {
-        link=url; this.workspace=workspace; this.capture=capture;
-        Text="XY 交易研究台";
-        Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-        StartPosition=FormStartPosition.CenterScreen;
-        BackColor=web.DefaultBackgroundColor;
-        var screen=Screen.PrimaryScreen!.WorkingArea;
-        MinimumSize=new Size(860,610);
-        ClientSize=new(Math.Min(1520,screen.Width-64),Math.Min(950,screen.Height-90));
-        if (capture!=null)
+        link=url; this.workspace=workspace; this.capture=capture; this.devTools=devTools;
+        try
         {
-            StartPosition=FormStartPosition.Manual;
-            Location=new Point(-30000,-30000);
-            ShowInTaskbar=false;
-            ClientSize=new Size(1440,900);
-            Status=1;
+            Text="XY 交易研究台";
+            customIcon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            Icon=customIcon;
+            StartPosition=FormStartPosition.CenterScreen;
+            BackColor=web.DefaultBackgroundColor;
+            var screen=(Screen.PrimaryScreen??Screen.AllScreens.FirstOrDefault())?.WorkingArea
+                ?? new Rectangle(0,0,1280,800);
+            MinimumSize=new Size(860,610);
+            ClientSize=new(Math.Min(1520,screen.Width-64),Math.Min(950,screen.Height-90));
+            if (capture!=null)
+            {
+                StartPosition=FormStartPosition.Manual;
+                Location=new Point(-30000,-30000);
+                ShowInTaskbar=false;
+                ClientSize=new Size(1440,900);
+                Status=1;
+            }
+            Controls.Add(web);
+            Shown+=LoadDesk;
         }
-        Controls.Add(web);
-        Shown+=LoadDesk;
+        catch
+        {
+            Dispose(true);
+            throw;
+        }
+    }
+
+    protected override void OnFormClosing(FormClosingEventArgs e)
+    {
+        closed.Cancel();
+        base.OnFormClosing(e);
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing && !disposed)
+        {
+            disposed=true;
+            closed.Cancel();
+        }
+        base.Dispose(disposing);
+        if (disposing)
+        {
+            if (!web.IsDisposed) web.Dispose();
+            closed.Dispose();
+            customIcon?.Dispose();
+        }
     }
 
     async void LoadDesk(object? sender,EventArgs e)
     {
+        var token=closed.Token;
         try
         {
             var env=await CoreWebView2Environment.CreateAsync(null,Path.Combine(workspace,"WebView"));
-            if (IsDisposed) return;
+            if (IsDisposed || Disposing || web.IsDisposed || token.IsCancellationRequested) return;
             await web.EnsureCoreWebView2Async(env);
-            if (IsDisposed) return;
+            if (IsDisposed || Disposing || web.IsDisposed || token.IsCancellationRequested) return;
             var core=web.CoreWebView2;
-            core.Settings.AreDevToolsEnabled=false;
+            if (core==null) return;
+            core.Settings.AreDevToolsEnabled=devTools;
             core.Settings.IsStatusBarEnabled=false;
             core.Settings.AreDefaultContextMenusEnabled=false;
             core.Settings.IsZoomControlEnabled=true;
@@ -135,20 +190,22 @@ internal sealed class DeskWindow : Form
             if (capture==null) return;
             for (int i=0; i<150; i++)
             {
-                await Task.Delay(200);
-                if (IsDisposed) return;
+                await Task.Delay(200,token);
+                if (IsDisposed || Disposing || web.IsDisposed || token.IsCancellationRequested) return;
                 if (await core.ExecuteScriptAsync("document.body?.dataset.ready==='true'")!="true") continue;
-                await Task.Delay(350);
+                await Task.Delay(350,token);
+                if (IsDisposed || Disposing || web.IsDisposed || token.IsCancellationRequested) return;
                 await using var image=File.Open(capture,FileMode.CreateNew);
                 await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,image);
                 Status=0;
                 break;
             }
-            Close();
+            if (!IsDisposed && !Disposing && !token.IsCancellationRequested) Close();
         }
+        catch (OperationCanceledException) when (token.IsCancellationRequested || IsDisposed || Disposing) {}
         catch (Exception ex)
         {
-            if (IsDisposed) return;
+            if (IsDisposed || Disposing || token.IsCancellationRequested) return;
             if (capture!=null) { Console.Error.WriteLine(ex.Message); Close(); return; }
             web.Visible=false;
             Text="XY 研究台 · 浏览器模式（关闭此窗口即停止服务）";

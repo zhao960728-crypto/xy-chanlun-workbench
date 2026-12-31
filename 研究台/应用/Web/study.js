@@ -11,6 +11,7 @@ const fields=[
 let params={...defaults,days:365},chosen='stable',lastKey,experiment,page=0,filter='all',selectedDay=-1
 const samples={all:'历史全段',early:'前 70% · 调参',late:'后 30% · 复核'}
 let combo=true,guarded=false,growth='strict',cost='same',rawData,comboDays=365,singleDays=90
+export const isPairMode=()=>combo
 const growthNames={strict:'激进 · 严格成交',priority:'激进 · 欧易长线优先',boost:'激进 · 长线增配试验',restart:'激进 · 跨起点试验',controlled:'激进 · 控回撤',annual:'激进 · 年度百倍实验'}
 const edition=p=>p.aggressive?p.aggressiveVersion+'-'+p.aggressive+'-'+p.revision:p.revision
 export function clearStudy(){lastKey=null}
@@ -48,7 +49,7 @@ function controls(ctx,reload){
     <div class="group">
       <select id="days" aria-label="回测天数">${opts(Object.fromEntries([7,14,30,60,90,180,365,390].map(n=>[n,'近 '+n+' 天'])),params.days)}</select>
       <select id="sample" aria-label="样本分段">${opts(samples,params.sample)}</select>
-      ${combo?`<select id="cost" aria-label="成本场景">${opts(costs,cost)}</select>`:`<button class="btn" id="settings">${icon('sliders')}参数</button>`}
+      ${combo?`<select id="cost" aria-label="成本场景">${opts(costs,cost)}</select>`:`<button class="btn" id="studySettings">${icon('sliders')}参数</button>`}
       <button class="btn primary" id="rerun">${icon('reload')}复算</button>
     </div>
     </div><div id="results" aria-live="polite"><div class="empty">正在按分钟回放开仓与退出…</div></div>`
@@ -61,14 +62,14 @@ function controls(ctx,reload){
     $('budget').onchange=e=>{guarded=e.target.value==='guard';chosen='stable';reload()}
     $('growth').onchange=e=>{growth=e.target.value;chosen='aggressive';reload()}
     $('cost').onchange=e=>{cost=e.target.value;reload()}
-  }else $('settings').onclick=()=>settings(swap,reload)
+  }else $('studySettings').onclick=()=>settings(swap,reload)
   $('rerun').onclick=()=>{lastKey=null;reload()}
 }
 
 export async function showStudy(ctx,reload,signal){
   controls(ctx,reload)
   const req=combo?{at:ctx.pairAt,days:params.days,sample:params.sample,cost,revision:guarded?ctx.guardVersion:ctx.portfolioVersion}:{...params,market:ctx.market,tf:ctx.tf,at:ctx.at}
-  if(combo)Object.assign(req,{aggressive:growth,aggressiveVersion:growth==='priority'?'XY-R2.6.0':growth==='boost'?'XY-R2.5.0':['strict','restart'].includes(growth)?ctx.strictVersion:ctx.growthVersion})
+  if(combo)Object.assign(req,{aggressive:growth,aggressiveVersion:growth==='priority'?(ctx.priorityVersion||'XY-R2.6.0'):growth==='boost'?(ctx.boostVersion||'XY-R2.5.0'):['strict','restart'].includes(growth)?ctx.strictVersion:ctx.growthVersion})
   const key=JSON.stringify(req)
   if(key!==lastKey){
     let raw
@@ -127,6 +128,14 @@ function referenceFor(r){
   return experiment.runs.find(t=>t.id===(r.id==='stable'?'shortOnly':'fastHigh'))
 }
 const referenceName=()=> '只做短线'
+function nearestPoint(pts,at,hint=-1){
+  if(!pts?.length)return null
+  if(hint>=0&&hint<pts.length&&pts[hint]?.at===at)return pts[hint]
+  let i=pts.findIndex(x=>x.at>=at)
+  if(i<0)return pts[pts.length-1]
+  if(i>0&&at-pts[i-1].at<pts[i].at-at)i--
+  return pts[i]
+}
 function attribution(r){
   const header=['币种与开仓依据','总开单','开单 / 天','胜率','滑点前毛额','主动滑点','手续费','资金费净支出','净收益']
   const a=r.costs
@@ -152,29 +161,33 @@ function details(){
     parts.splice(1,0,['发单 / 未成交',r.quotes+' / '+(r.quotes-r.entries)],['BTC / ETH 开仓',r.trades.filter(t=>t.market.startsWith('BTC')).length+' / '+r.trades.filter(t=>t.market.startsWith('ETH')).length])
   }
   $('studyDetail').innerHTML=`${combo?goal(experiment,r):''}<div class="detailgrid">
-    <article class="card equity"><div class="row"><h3>${r.name} · 账户净值</h3><span class="muted">${reference?`<span style="color:var(--${colors[reference.id]})">┄ ${referenceName(r)}</span>　`:''}单位 USDT</span></div>
+    <article class="card equity"><div class="row"><h3>${esc(r.name)} · 账户净值</h3><span class="muted">${reference?`<span style="color:var(--${colors[reference.id]})">┄ ${referenceName(r)}</span>　`:''}单位 USDT</span></div>
     <div class="curve">${curve(r,reference)}<div id="curveTip" hidden></div></div>
-    <div class="row"><h3>每日开单</h3><small>最多 ${Math.max(...r.dates.map(d=>d.entries))} 笔 / 天 · 点击柱形筛选成交</small></div>
+    <div class="row"><h3>每日开单</h3><small>最多 ${Math.max(0,...r.dates.map(d=>d.entries))} 笔 / 天 · 点击柱形筛选成交</small></div>
     <div class="hist">${r.dates.map((d,i)=>`<button aria-label="${local(d.begin)} 起 ${d.entries} 单" data-day="${i}" title="${local(d.begin)} 起 24 小时　${d.entries} 笔　${signed(d.net,combo?5:2)} U"><i style="height:${Math.max(3,d.entries/most*100)}%;background:var(--${d.entries?'blue':'line'})"></i></button>`).join('')}</div>
     <div class="row"><small>${local(experiment.start)}</small><small>${local(experiment.end)}</small></div>
     ${combo&&r.costs.windows30>1?`<div class="periodStats" title="逐日滚动，按开仓日归集最终净额。区间有重叠，未重置本金。">
       <span>滚动 30 天 · 共 ${r.costs.windows30} 段</span><span>日均达标 ${r.costs.frequency30} 段</span>
       <span>盈利 ${r.costs.profitable30} 段</span><span>两者兼有 ${r.costs.both30} 段</span></div>`:''}</article>
-    <article class="card breakdown"><h3>开仓与成本</h3><p class="copy">${r.description}</p>
+    <article class="card breakdown"><h3>开仓与成本</h3><p class="copy">${esc(r.description)}</p>
     ${parts.map(([k,v])=>`<div class="row"><span>${k}</span><b>${v}</b></div>`).join('')}</article>
     </div>${combo?riskPanel(experiment,r)+attribution(r):''}<article class="card" id="fills"></article>
     <p class="footnote">${esc(experiment.sampleNote)}　${experiment.version}</p>`
   const graph=document.querySelector('.curve')
   graph.onpointermove=e=>{
+    if(!r.curve?.length)return
     const box=graph.getBoundingClientRect()
+    if(!box.width)return
     const target=experiment.start+(experiment.end-experiment.start)*(e.clientX-box.left)/box.width
     let index=r.curve.findIndex(x=>x.at>=target)
     if(index<0)index=r.curve.length-1
     if(index>0&&target-r.curve[index-1].at<r.curve[index].at-target)index--
     const v=r.curve[index]
-    $('curveTip').hidden=false
-    $('curveTip').textContent=local(v.at)+'　'+num(v.amount,combo?4:2)+' U'+(reference?'　'+referenceName(r)+' '+num(reference.curve[index].amount,4)+' U':'')
-    $('curveTip').style.left=Math.max(0,Math.min(box.width-$('curveTip').offsetWidth,e.clientX-box.left-80))+'px'
+    const refPoint=reference?nearestPoint(reference.curve,v.at,index):null
+    const tip=$('curveTip')
+    tip.hidden=false
+    tip.textContent=local(v.at)+'　'+num(v.amount,combo?4:2)+' U'+(refPoint?'　'+referenceName(r)+' '+num(refPoint.amount,4)+' U':'')
+    tip.style.left=Math.max(0,Math.min(Math.max(0,box.width-tip.offsetWidth),e.clientX-box.left-80))+'px'
   }
   graph.onpointerleave=()=>$('curveTip').hidden=true
   document.querySelectorAll('[data-day]').forEach(btn=>btn.onclick=()=>{
@@ -229,7 +242,7 @@ function fills(r){
     <div class="scroll"><table><thead><tr>${['开仓 · 北京时间','方向','开仓依据','成交价','退出价','退出原因',combo?'含滑点成本 U':'手续费与资金费 U','净盈亏 U',''].map(t=>`<th>${t}</th>`).join('')}</tr></thead>
     <tbody>${all.slice(page*size,(page+1)*size).map(t=>`<tr>
       <td>${local(t.entryAt)}</td><td>${val(t.side,t.side>0?'多':'空')}</td><td>${esc(t.label)}</td><td>${px(t.entry)}</td><td>${px(t.exit)}</td>
-      <td>${t.exitReason}</td><td>${num(t.fees+t.funding+(t.exitSlippage??0)+(t.execution?.entrySlippage??0),combo?5:3)}</td><td>${val(t.net,signed(t.net,combo?5:3))}</td>
+      <td>${esc(t.exitReason)}</td><td>${num(t.fees+t.funding+(t.exitSlippage??0)+(t.execution?.entrySlippage??0),combo?5:3)}</td><td>${val(t.net,signed(t.net,combo?5:3))}</td>
       <td><button data-fill="${t.i}" class="link">核对 ${icon('right')}</button></td></tr>`).join('')||'<tr><td colspan="9" class="empty">这段区间没有匹配的开单</td></tr>'}</tbody></table></div>
     <div class="pager"><button class="icon" id="prevPage" aria-label="上一页" ${page?'':'disabled'}>${icon('left')}</button>${page+1} / ${pages}
     <button id="nextPage" class="icon" aria-label="下一页" ${page+1<pages?'':'disabled'}>${icon('right')}</button></div>`
@@ -243,10 +256,10 @@ function fills(r){
     dialog(r.name+' · '+t.label,`<p>决策 ${local(t.decision)}　已知收盘 ${px(t.signalClose)}<br>
       ${t.extremeAt?`极值柱 ${local(t.extremeAt)}　结构价 ${px(t.extreme)}<br>信号 ${esc(t.signalId)} · v${t.version}<br>`:''}
       ${combo?'成交分钟 '+local(t.entryAt)+'　':''}开盘 ${px(t.entryOpen)}　模拟成交 ${num(t.entry,4)}　${t.side>0?'多':'空'} ${num(t.quantity,6)}<br>
-      初始止损 ${px(t.stop)}　${combo?'退出时止损 '+px(t.execution.stopAtExit)+'　':''}止盈 ${px(t.target)}<br>退出 ${local(t.exitAt)} · ${t.exitReason} · ${num(t.exit,4)}</p>
+      初始止损 ${px(t.stop)}　${combo?'退出时止损 '+px(t.execution.stopAtExit)+'　':''}止盈 ${px(t.target)}<br>退出 ${local(t.exitAt)} · ${esc(t.exitReason)} · ${num(t.exit,4)}</p>
       <p>${combo?`${t.execution.horizon==='swing'?'长线':'短线'} · ${num(t.execution.lots,0)} 份　初始保证金 ${num(t.execution.initialMargin,4)} U<br>
       发单时权益 ${num(t.execution.quoteEquity,4)} U　预计止损风险 ${num(t.execution.reservedLoss,4)} U<br>
-      发单前 5 分钟每分钟均量 ${num(t.execution.priorMinuteVolume,5)}　${r.id==='aggressive'&&experiment.strict?'成交占均量':'委托占均量'} ${rate(t.quantity/t.execution.priorMinuteVolume,4)}<br>
+      发单前 5 分钟每分钟均量 ${num(t.execution.priorMinuteVolume,5)}　${r.id==='aggressive'&&experiment.strict?'成交占均量':'委托占均量'} ${rate(t.execution.priorMinuteVolume>0?t.quantity/t.execution.priorMinuteVolume:null,4)}<br>
       滑点前毛额 ${signed(t.gross+t.exitSlippage+t.execution.entrySlippage,6)}　入场滑点 ${num(t.execution.entrySlippage,6)}　退出滑点 ${num(t.exitSlippage,6)}<br>`:''}
       成交毛额 ${signed(t.gross,6)}　手续费 ${num(t.fees,6)}　资金费 ${signed(t.funding,6)}<br>净额 ${val(t.net,signed(t.net,6)+' U')}</p>
       ${partView(portions(r,+b.dataset.fill))}
@@ -260,7 +273,7 @@ function exportTrades(r,rows){
   table[0].push('决策时间北京')
   if(combo)table[0].push('滑点前毛额','入场滑点','退出滑点','含滑点成本','持仓周期','初始保证金','发单权益','预计止损风险','最小数量份数','杠杆设置','发单前5分钟每分钟均量','委托占均量比例','退出时止损')
   for(const t of rows)table.push([t.market||p.market,experiment.version,r.name,p.tf,local(experiment.start),local(experiment.end),local(t.entryAt),t.side===1?'多':'空',t.label,t.signalClose,t.entryOpen,t.entry,t.quantity,t.stop,t.target,local(t.exitAt),t.exit,t.exitReason,t.gross,t.fees,t.funding,t.net,t.signalId,t.version,local(t.extremeAt),t.extreme,JSON.stringify(p),combo?JSON.stringify(experiment.dataSha256):experiment.dataSha256,local(t.decision)])
-  if(combo)rows.forEach((t,i)=>table[i+1].push(t.gross+t.exitSlippage+t.execution.entrySlippage,t.execution.entrySlippage,t.exitSlippage,t.fees+t.funding+t.exitSlippage+t.execution.entrySlippage,t.execution.horizon==="swing"?"长线":"短线",t.execution.initialMargin,t.execution.quoteEquity,t.execution.reservedLoss,t.execution.lots,p.leverage,t.execution.priorMinuteVolume,t.quantity/t.execution.priorMinuteVolume,t.execution.stopAtExit))
+  if(combo)rows.forEach((t,i)=>table[i+1].push(t.gross+t.exitSlippage+t.execution.entrySlippage,t.execution.entrySlippage,t.exitSlippage,t.fees+t.funding+t.exitSlippage+t.execution.entrySlippage,t.execution.horizon==="swing"?"长线":"短线",t.execution.initialMargin,t.execution.quoteEquity,t.execution.reservedLoss,t.execution.lots,p.leverage,t.execution.priorMinuteVolume,t.execution.priorMinuteVolume>0?t.quantity/t.execution.priorMinuteVolume:null,t.execution.stopAtExit))
   if(r.id==='aggressive'&&experiment.strict){
     table[0][table[0].indexOf('委托占均量比例')]='成交占均量比例'
     table[0].push('激进预热起点北京','模型SHA256','成交量上限比例','延后退出分钟','延后逐次退出')

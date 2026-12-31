@@ -12,8 +12,80 @@ internal sealed class QuoteSync(MarketArchive archive, Action<string,FrameBook?>
     internal const string Pair = "BTC-ETH-SWAP";
     internal static string[] Targets(string market) => market == Pair
         ? ["BTC-USDT-SWAP","ETH-USDT-SWAP"] : [MarketArchive.Validate(market)];
-    static readonly HttpClient Http = new(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false })
-        { Timeout = TimeSpan.FromSeconds(15) };
+    static readonly int[] RetryDelaysMs = [300, 800, 1600];
+    static readonly HttpClient Http = CreateHttpClient();
+
+    static HttpClient CreateHttpClient()
+    {
+        var client = new HttpClient(new SocketsHttpHandler
+        {
+            AllowAutoRedirect = false,
+            UseCookies = false,
+            PooledConnectionLifetime = TimeSpan.FromMinutes(5)
+        }) { Timeout = TimeSpan.FromSeconds(15) };
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("XYResearch/"+typeof(QuoteSync).Assembly.GetName().Version!.ToString(3));
+        return client;
+    }
+
+    internal static async Task<HttpResponseMessage> GetWithRetryAsync(HttpClient client, string url, CancellationToken token)
+    {
+        for (int attempt = 0; ; attempt++)
+        {
+            token.ThrowIfCancellationRequested();
+            TimeSpan delay;
+            try
+            {
+                var response = await client.GetAsync(url, token);
+                int status = (int)response.StatusCode;
+                if (status is 429 or 500 or 502 or 503 or 504)
+                {
+                    if (attempt < RetryDelaysMs.Length)
+                    {
+                        delay = response.Headers.RetryAfter?.Delta is { } delta && delta >= TimeSpan.Zero
+                            ? TimeSpan.FromMilliseconds(Math.Min(delta.TotalMilliseconds, 5000))
+                            : TimeSpan.FromMilliseconds(RetryDelaysMs[attempt]);
+                        response.Dispose();
+                    }
+                    else
+                    {
+                        try
+                        {
+                            if (status == 429) throw new InvalidDataException("公开行情接口请求频繁，请稍后重试");
+                            response.EnsureSuccessStatusCode();
+                            return response;
+                        }
+                        catch
+                        {
+                            response.Dispose();
+                            throw;
+                        }
+                    }
+                }
+                else
+                {
+                    try
+                    {
+                        response.EnsureSuccessStatusCode();
+                        return response;
+                    }
+                    catch
+                    {
+                        response.Dispose();
+                        throw;
+                    }
+                }
+            }
+            catch (HttpRequestException) when (attempt < RetryDelaysMs.Length && !token.IsCancellationRequested)
+            {
+                delay = TimeSpan.FromMilliseconds(RetryDelaysMs[attempt]);
+            }
+            catch (OperationCanceledException) when (attempt < RetryDelaysMs.Length && !token.IsCancellationRequested)
+            {
+                delay = TimeSpan.FromMilliseconds(RetryDelaysMs[attempt]);
+            }
+            await Task.Delay(delay, token);
+        }
+    }
     readonly object gate = new();
     CancellationTokenSource? active;
     volatile SyncState state = new(false,"",0,0,"未启动");
@@ -124,8 +196,7 @@ internal sealed class QuoteSync(MarketArchive archive, Action<string,FrameBook?>
     static async Task<Candle[]> Fetch(string endpoint,string market,long start,long end,CancellationToken token)
     {
         string url=$"https://www.okx.com/api/v5/market/{endpoint}?instId={market}&bar=1m&limit=300&after={end}&before={start-M}";
-        using var response=await Http.GetAsync(url,token);
-        response.EnsureSuccessStatusCode();
+        using var response=await GetWithRetryAsync(Http,url,token);
         using var json=JsonDocument.Parse(await response.Content.ReadAsStringAsync(token));
         var root=json.RootElement;
         if (root.GetProperty("code").GetString()!="0") throw new InvalidDataException("公开行情接口未返回成功状态");

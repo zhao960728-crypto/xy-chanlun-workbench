@@ -35,6 +35,30 @@ internal sealed class StrokeDirection(StrokeMode mode=StrokeMode.Strict)
     internal Func<StrokeMark,StrokeMark,long,bool>? SubscaleConfirmed {get;set;}
     public Sketch? Draft => previous is Pivot a && turning is Pivot b ? new(a.Mark,b.Mark) : null;
 
+    // 只观察当前收盘可见的标准 K 线，不调用 Accept，也不封口仍可发生包含合并的右翼。
+    internal TurnProgress Progress(int index)
+    {
+        if (turning is not Pivot last || previous is null) return new(index,0,0,0,false,false);
+        int side = -last.Mark.Side;
+        long span = tailIndex-last.Index;
+        bool extending = side>0 ? rising && tail.High>last.Neighborhood.High &&
+                tail.High>=runHigh && tail.Low>last.Mark.Price :
+            !rising && tail.Low<last.Neighborhood.Low && tail.Low<=runLow && tail.High<last.Mark.Price;
+        bool opposite = false;
+        if (pending is PendingPivot p && p.Mark.Side==side && p.Index-last.Index>=4)
+        {
+            var box = new ZoneBand(Math.Min(p.LeftAndCenter.Low,tail.Low),Math.Max(p.LeftAndCenter.High,tail.High));
+            opposite = Separates(last,new(p.Mark,p.Index,box)) &&
+                (side>0 ? p.Mark.Price>=runHigh : p.Mark.Price<=runLow);
+        }
+        // runLow / runHigh 只到已处理的标准柱。当前中柱与未封口尾柱还须算入。
+        decimal margin=middle is not PriceRange center ? 0 : side>0
+            ? Math.Min(runLow,Math.Min(center.Low,tail.Low))-last.Mark.Price
+            : last.Mark.Price-Math.Max(runHigh,Math.Max(center.High,tail.High));
+        return new TurnProgress(index,last.Mark.Time,side,checked((int)span),extending,opposite)
+            { Clearance=margin, StandardHigh=tail.High, StandardLow=tail.Low };
+    }
+
     public bool Observe(PriceBar bar,long at,int chain,List<StrokeMark> marks,List<StrokeMark> fractals)
     {
         var incoming=new PriceRange(bar.High,bar.Low,bar.Time,bar.Time);

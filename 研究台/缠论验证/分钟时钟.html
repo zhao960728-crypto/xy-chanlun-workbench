@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>缠论快验 · 提示时点的分钟回放</title>
+<style>
+:root{--fg:#172e35;--ink:#112d34;--sub:#607580;--line:#dae4e3;--bg:#f2f6f5;--a:#006a60;--pale:#e6f4f0;--neg:#ab422e;--mid:#bf752c;--cool:#346b91;--mon:Consolas,'Microsoft YaHei UI',monospace;font-family:'Segoe UI','Microsoft YaHei UI','PingFang SC',sans-serif;color:var(--fg);background:var(--bg);font-size:14px;font-variant-numeric:tabular-nums}
+*{box-sizing:border-box}
+body,h1,h2,h3,p{margin:0}
+button,input,select{font:inherit;color:inherit}
+button,select{background:white;cursor:pointer;border:1px solid #d7dfdf;border-radius:7px;min-height:34px;padding:6px 12px;max-width:100%}
+button:hover,select:hover{border-color:var(--a);color:var(--a)}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #dc802f;outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+button.primary{background:var(--a);color:white;font-weight:600;padding-inline:16px;border-color:var(--a)}
+button.primary:hover{background:#00554e}
+button.link{background:transparent;padding:0;color:var(--a);border:0;min-height:26px;font-weight:600}
+[hidden]{display:none!important}
+header{background:#fff;border-bottom:1px solid #d8e1e0}
+.wrap{width:min(1220px,95%);margin:auto}
+.row,.between,.tools,.tabs,.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.between{justify-content:space-between}
+header .wrap{min-height:60px;gap:8px}
+.brand{display:flex;align-items:center;gap:9px;font-size:16px;font-weight:700}
+.brand svg{width:30px;height:30px;border-radius:8px}
+small,label,.sub,footer{color:var(--sub);font-size:12px}
+p,.note,small{line-height:1.7}
+main{padding-top:20px}
+h1{font-size:clamp(23px,2.4vw,31px);letter-spacing:-.9px;line-height:1.35}
+h2{font-size:18px;line-height:1.4}
+h3{font-size:14px}
+p{font-size:13px}
+.tabs{background:#ebf1ef;border:1px solid #dce5e4;padding:3px;border-radius:9px;gap:3px}
+.tabs button{background:transparent;min-height:30px;border:0;border-radius:6px;padding:5px 14px;font-size:13px;color:#51636a}
+.tabs button.active{background:white;color:var(--a);font-weight:700;box-shadow:0 1px 5px #06363012}
+.card,.tools,.metric{background:#fff;border:1px solid var(--line);border-radius:13px;min-width:0}
+.card{padding:17px 19px}
+.tools{padding:12px 15px;gap:12px 18px;justify-content:space-between}
+.tools label{display:flex;align-items:center;gap:7px}
+select{font-size:13px;color:var(--fg)}
+section{display:grid;gap:14px}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.metric{padding:15px 18px;display:flex;flex-direction:column;gap:4px}
+.metric strong{font-size:26px;line-height:1.34;letter-spacing:-.5px;font-weight:650}
+.metric.lead{background:var(--ink);color:#9bf3dd;border-color:var(--ink)}
+.lead label,.lead small{color:#d1e8e7}
+.half{display:grid;grid-template-columns:1.34fr 1fr;gap:14px;min-width:0}
+.scroller{overflow-x:auto;max-width:100%;margin-top:10px}
+table{border-collapse:collapse;table-layout:auto;width:100%;font-size:13px;line-height:1.45;white-space:nowrap}
+th{color:#546970;font-weight:500;font-size:12px;background:#f4f7f6}
+td,th{text-align:right;padding:9px 9px;border-bottom:1px solid var(--line)}
+td:first-child,th:first-child{text-align:left}
+tbody tr:last-child td{border-bottom:0}
+td small{display:block;line-height:1.55;font-size:11.5px}
+tr.active{background:var(--pale)}
+tr.active td:first-child{box-shadow:inset 3px 0 var(--a)}
+tr[data-select]{cursor:pointer}
+tr[data-select]:hover{background:#f0f7f5}
+td b{font-weight:650}
+.pos{color:var(--a)}.neg{color:var(--neg)}
+.note{font-size:12.5px;padding:10px 13px;background:#edf4f2;border-radius:8px;color:#375960;margin-top:10px;overflow-wrap:anywhere}
+.note:empty{display:none}
+.note b{color:var(--a)}
+.pill{border-radius:6px;background:var(--pale);color:var(--a);padding:4px 9px;font-size:12px}
+details{overflow-wrap:anywhere}
+details summary{color:var(--a);cursor:pointer;font-weight:600}
+details p{margin-top:9px;color:#476269}
+footer{padding:16px 0 27px}
+#scope{margin-top:4px}
+#bars,#plot{width:100%;display:block}
+#bars{height:312px} #plot{height:207px}
+.range{width:100%;height:22px;cursor:ew-resize;margin:6px 0 10px;accent-color:var(--a)}
+.bar{gap:7px}
+.bar button{font-size:13px;padding-inline:11px}
+#case{flex:1;min-width:0}
+#stamp{font:600 16px var(--mon)}
+#date{font-family:var(--mon)}
+#picker{min-width:0}
+#picker .row:nth-child(2){flex:1;min-width:0}
+#compare td{padding-block:11px}
+#compare td:first-child button{font-size:14px}
+#actual td{padding:10px 7px}
+#actual th{padding:9px 7px}
+#progress{font-size:13px;color:var(--sub);line-height:1.65}
+#info{overflow-wrap:anywhere;font-size:12px}
+#loader{margin:28px auto}
+#footerInfo{line-height:1.6}
+.signals{display:flex;gap:8px;flex-wrap:wrap;font-size:12px}
+.signals span{display:inline-block;background:#f4f7f6;padding:7px 10px;border-radius:7px;color:var(--sub)}
+.signals b{display:block;font-size:14px;color:var(--fg);margin-top:3px}
+code{font-family:var(--mon)}
+.topline{min-width:0}
+@media (max-width:1050px){
+.half{grid-template-columns:minmax(0,1fr)}
+#plot{height:200px}
+.metric strong{font-size:23px}
+.tools label{flex-direction:column;align-items:flex-start}
+section{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:710px){
+.wrap{width:calc(100% - 24px)}
+header .wrap{min-height:54px;padding:7px 0}
+.brand{font-size:14px}
+header .sub{display:none}
+.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.card,.metric{padding:13px}
+.tools{padding:12px;gap:10px}
+.tools label{flex:1 1 40%}
+.tools select{width:100%}
+.tools button.primary{min-height:38px;flex:1 1 100%}
+h2{font-size:16px}
+#picker .row:nth-child(2){min-width:100%;order:3}
+#bars{height:249px}
+#stamp{font-size:14px}
+#compare td,#actual td,td,th{padding:8px 6px}
+#compare td:first-child,#actual td:first-child{position:sticky;left:0;background:white;box-shadow:1px 0 0 var(--line)}
+#compare tr.active td:first-child,#actual tr.active td:first-child{background:var(--pale)}
+#compare td:first-child button{font-size:13px}
+#standing{font-size:12px}
+section{gap:10px}
+.scroller::before{display:block;content:"左右滑动查看完整表格　↔";font-size:11px;color:var(--sub);margin-bottom:6px}
+#slip td:first-child{position:sticky;left:0;background:white;box-shadow:1px 0 0 var(--line)}
+#slip tr.active td:first-child{background:var(--pale)}
+}
+@media(max-width:410px){.metric strong{font-size:21px}.metric{padding:10px}.between{gap:6px}.brand svg{width:24px;height:24px}.bar button{padding-inline:9px}.btn-extra{flex-wrap:wrap}.card{padding:12px}}
+</style>
+</head>
+<body>
+<header><div class="wrap between"><div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0f3738"/><path d="M6 21L14 9l6 10 6-11" fill="none" stroke="#9df2d4" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 25H26" stroke="#e6fffd" stroke-width="2"/></svg>XY 交易研究台<span class="sub">　盘面研究　/　分钟时点</span></div>
+<div class="row"><span class="sub">BTC · ETH　USDT 永续</span><span class="pill">离线回放</span><button id="tz" class="link">显示北京时间</button></div></div></header>
+<div id="loader" role="status" class="wrap card">正在本地解开逐分钟数据…</div>
+<main class="wrap" hidden id="main">
+<section id="dashboard">
+<div class="between"><div><h1>快验之后，等几分钟？</h1><p class="sub" id="scope"></p></div><div id="venues" class="tabs"></div></div>
+<div class="tools">
+<label>分期<select id="window"></select></label><label>合约<select id="coin"><option value="">双币</option><option>BTC</option><option>ETH</option></select></label><label>点型<select id="kind"></select></label><label>方向<select id="side"><option value="0">买卖双向</option><option value="1">买点</option><option value="-1">卖点</option></select></label>
+<button class="primary" id="playNow">逐分钟回放 →</button></div>
+<div class="cards" id="kpis"></div>
+<article class="card"><div class="between"><h2>同一套原快验，不同提示时点</h2><small>选一行对比原快验。各方案按实际发出时间分别留足 240 分钟。</small></div>
+<div class="scroller"><table id="compare"><thead><tr><th>观察方法</th><th>30 分顺向</th><th>较原快验</th><th>均值 bp</th><th>原极值确认</th><th>提前覆盖</th><th>平均早</th><th>补位后顺向</th></tr></thead><tbody></tbody></table></div>
+<div class="note" id="verdict"></div></article>
+<div class="half">
+<article class="card"><div class="between"><h2>发报前行情</h2><span id="contrastName" class="pill"></span></div><p class="sub">按原快验触发前 6 小时归组。只比较发报后的价格，保留未确认提示。</p>
+<div class="scroller"><table id="bands"><thead><tr><th>原行情</th><th>原快验</th><th>当前时点</th><th>顺向差</th><th>平均多等</th></tr></thead><tbody></tbody></table></div>
+<div class="note" id="pairs"></div></article>
+<article class="card"><div class="between"><h2>提前量与顺向率</h2><small>横轴越靠右，提示越早</small></div>
+<svg id="plot" role="img" aria-label="各方案平均提前分钟与顺向率"></svg><p id="plotNote" class="sub"></p></article>
+</div>
+<article class="card"><div class="between"><h2>晚两分钟取价，优势还剩多少？</h2><small>只移动取价。原提示、确认与分母保持不变。</small></div>
+<p class="sub">从发报后第三分钟的开价起算。左侧仍看第 30 分钟收盘，右侧看第 32 分钟收盘。差值均对同列原快验。</p>
+<div class="scroller"><table id="slip"><thead><tr><th>时点</th><th>原顺向率</th><th>晚 2 分 · 同终点</th><th>同终点差</th><th>晚 2 分 · 满 30 分</th><th>等长差</th></tr></thead><tbody></tbody></table></div>
+<div class="note" id="split"></div></article>
+<article class="card">
+<div class="between"><h2>从原快验进入回放</h2><span class="pill" id="targetName"></span></div>
+<p class="sub">选择原快验所在分组，再逐分钟推进。下列筛选只改变回放列表，结果只供事后定位。</p>
+<div class="tools" style="padding:10px 0 0;border:none">
+<label>原快验行情<select id="state"><option value="">全部行情</option><option>上行</option><option>震荡</option><option>下行</option></select></label>
+<label>原首报分支<select id="branch"><option value="">全部快验</option><option value="分型快验">分型初现</option><option value="延伸快验">反向延伸</option></select></label>
+<label>对照结果<select id="outcome"><option value="">全部结果</option><option value="later">同版推迟</option><option value="better">同版转顺向</option><option value="worse">同版转未顺向</option><option value="retry">重新达标</option><option value="revoked">原快验未确认</option></select></label>
+<button class="primary" id="openCases"></button></div></article>
+<details class="card"><summary>观察时点与核验口径</summary>
+<p>原快验按首次达到门槛的五分钟收盘计。首次走分型的照常报。其他方法只尝试改变反向延伸的时点。任何等待都不会修改原信号和正式点。原版本在主时钟中断后，要在后续候选重新达到快验时才发，可能超出普通等待上限，也可能不再发。发报后的撤销和换价保留在原记录里。</p>
+<p><b>分档等待</b>按原快验前 6 小时的顺势、震荡、逆势分三档。一类和三类分别最多等 0、1、2 根五分钟，普通二类等 0、1、1 根，跟随类二等 1、2、2 根。若反向分型出现，或相对原收盘不利回撤达到原 ATR 的四分之一，提前结束。</p>
+<p><b>等到分型</b>等反向分型首次出现，不设固定上限。这两种方法只在已收的五分钟柱上判断。<b>分钟反转</b>从延伸收盘最后一分钟开始，买点的分钟最高价低于跟踪高点、收盘跌破上一分钟最低价，且从跟踪高点回落至少原五分钟 ATR 的一半才触发。卖点镜像。若主钟反向分型先到就按该收盘发。分钟内触及原极值，先等五分钟结构更新再判断。</p>
+<p id="edgeNote" hidden><b>收盘越界</b>只在主钟仍为合格延伸、标准柱有空间时观察下一根五分钟的前四个已收分钟。买点须收在上根标准柱低点之下，期间不触及原极值、不碰标准柱高点。卖点镜像。遇触碰则等下一主钟重判。触发时下表显示标准柱范围，正式分型仍由五分钟独立判定。</p>
+<p><b>分钟估计</b>从延伸收盘起，用同所两币已收分钟价量，估计当刻相对等 1、3、5 分钟的顺向增量，等长和同截止的预测较小者超过 1 个百分点才停。各币按 UTC 周一更新，用此前最多 52 周且满 240 分钟的普通分钟样本。上限按顺势、震荡、逆势分为 5、10、15 分钟，普通二类为 5、5、10 分钟。遇分型也立即停。分数不代表成功概率。</p>
+<p>发报后次分开到第 30 分收，买涨卖跌，平价未顺。均值按买卖方向以基点计，1 bp 为 0.01%。原极值须在后 240 分钟内连续有效并确认。排序、结构和价格按当下已经收完的柱计算。覆盖按本段内全部正式点，包含段尾已确认但不满 240 分钟的预判。全体平均提前给未提前正式点记零。未提前的正式点按正式收盘补入整组价格统计，同样留足 240 分钟。历史分档之间会重叠。</p>
+<p>这是已见历史上的研究。价格测量不模拟委托、手续费、滑点或资金费。币安沿用经分钟聚合核对的原五分钟线，OKX 使用分钟聚合重建结构。离线页各自保留原始数据口径。统计按真实时刻，所有对照都保留自己的版本与计时。周区间只显示双币全类别，按发报周共同重抽 10,000 次，少于 8 周不显示，未校正反复试验。页面使用浏览器本地解压，不需要网络。</p>
+</details>
+</section>
+<section id="player" hidden>
+<div class="between"><button class="link" id="home">← 回到统计</button><small id="caseScope"></small></div>
+<div class="card">
+<div class="row" id="picker"><div class="row"><button id="prev">上一条</button><span id="count" class="pill"></span><button id="next">下一条</button></div>
+<div class="row"><select id="case" aria-label="选择原快验"></select></div><button id="retry">重播本条</button></div></div>
+<article class="card">
+<div class="between"><div><h2 id="stamp"></h2><p id="progress"></p></div><div><div id="date"></div><small id="ohlc"></small></div></div>
+<svg id="bars" role="img" aria-label="当前时刻之前的已收一分钟价格"></svg>
+<input class="range" id="line" aria-label="距快验分钟数" type="range" step="1" min="-5" max="540" value="0">
+<div class="between"><div class="bar"><button data-shift="-5">−5</button><button data-shift="-1">−1</button><button id="auto" class="primary">自动播放</button><button data-shift="1">+1</button><button data-shift="5">+5</button><button data-shift="30">+30</button></div>
+<div class="bar"><button data-at="0">首报</button><button data-at="30">+30 分</button><button data-at="32">+32 分</button><button data-at="240">+240 分</button><button data-at="540">+540 分</button></div></div>
+<div id="info" class="note"></div>
+</article>
+<article class="card"><div class="between"><h2>此刻能看到什么</h2><small>已收分钟才揭示开收价。早报与正式确认分开展示。</small></div>
+<div id="actual" class="scroller"><table><thead><tr><th>观察方法</th><th>发报</th><th>触发</th><th>极值与版本</th><th>下一分开</th><th>30 分收</th><th>顺向 bp</th><th>结构处置</th></tr></thead><tbody></tbody></table></div>
+<div id="standing" class="note"></div><div class="note" id="delayed"></div></article>
+<p id="footerInfo" class="sub">方向键 ← → 步进 1 分钟，按住 Shift 步进 5 分钟，空格播放或暂停。此处以原快验定位案例，时间线可回退到此前 5 分钟。柱上标出各方法第一次发报的时刻，编号与统计页一致。主结构仅在每 5 分钟收盘更新，分钟回放使用当时最后一次可见的版本。</p>
+</section>
+<footer>仅作历史研究　·　先发报，再观察 30 分钟与 240 分钟结果　·　未扣费，未模拟成交　·　连续分钟 · 本地复算</footer>
+</main>
+{{data}}
+<script>
+'use strict'
+const meta={{metadata}}, M=60000, plans=['q','d','f','r','g'], names=['原快验','分档等待','等到分型','分钟反转','分钟估计']
+const colors=['#536872','#b16a22','#5d609f','#037368','#307bb3']
+if(meta.edge){
+ plans.splice(4,0,'e');names.splice(4,0,'收盘越界');colors.splice(4,0,'#a33c64')
+ document.getElementById('edgeNote').hidden=false
+}
+const $=s=>document.getElementById(s), $$=s=>Array.from(document.querySelectorAll(s)), val=s=>$(s).value, fill=(s,t)=>$(s).innerHTML=t, say=(s,t)=>$(s).textContent=t
+const name=k=>names[plans.indexOf(k)], index=k=>plans.indexOf(k)+1
+const valid=x=>Number.isFinite(x)
+const fmt=(x,d=2)=>valid(x)?x.toFixed(d):'—', pct=x=>valid(x)?fmt(x)+'%':'—'
+const signed=(x,d=2)=>valid(x)?(x>0?'+':'')+fmt(x,d):'—', tone=x=>x>0?'pos':x<0?'neg':''
+const ratio=(a,b)=>b?100*a/b:null, diff=(a,b)=>valid(a)&&valid(b)?a-b:null
+const mean=xs=>xs.length?xs.reduce((s,x)=>s+x,0)/xs.length:null
+const rcell=(n,d)=>'<b>'+pct(ratio(n,d))+'</b><small>'+n+' / '+d+'</small>'
+const pp=x=>valid(x)?'<b class="'+tone(x)+'">'+signed(x)+'</b>':'—'
+const price=x=>valid(x)?fmt(x/100):'—'
+const calendar=(t,offset)=>new Date(t+offset*3600000).toISOString().slice(0,16).replace('T',' ')
+const day=t=>calendar(t,0).slice(0,10)
+const date=t=>calendar(t,offset), hm=t=>date(t).slice(11), tz=()=>offset?'北京':'UTC'
+const scopeName=()=>[venue,val('window'),val('coin')||'双币',val('kind')||'全部点型',+val('side')===1?'买点':+val('side')===-1?'卖点':'买卖双向'].join(' · ')
+const startParams=new URLSearchParams(location.hash.slice(1))
+let venue=meta.venues.includes(startParams.get('venue'))?startParams.get('venue'):meta.venues[0], ref=plans.includes(startParams.get('plan'))?startParams.get('plan'):(meta.edge?'e':'r'), offset=0, data, groups={}, cases=[], slot=0, selected=null, frame=0, ticker=null, quotes, symbol='', token=0, chart=null
+let map={},table=[],pairs=[]
+const inScope=x=>(!val('coin')||x.coin===val('coin'))&&(!val('kind')||x.family===val('kind'))&&(!+val('side')||x.side===+val('side'))
+const belongs=(t,ranges,due=false)=>ranges.some(([a,b])=>a<=t&&(due?t<=b-240*M:t<b))
+const identity=(o,m)=>[o.id,o.follow,m.ext,m.p,m.resolved].join('|')
+const formalId=f=>[f.id,f.follow,f.ext,f.price,f.at].join('|')
+const same=(a,b)=>!!a&&!!b&&a.v===b.v&&a.p===b.p&&a.ext===b.ext
+const move=(x,m)=>m.op===null||m.cl===null?null:x.side*10000*(m.cl-m.op)/m.op
+function measure(rows,strict,k,ranges){
+ const targets=new Set(strict.map(formalId)), covered=new Map(), due=[]
+ let wins=0,hits=0,minutes=0
+ for(const x of rows){
+  const m=x.plans[k]
+  if(!m||!belongs(m.at,ranges))continue
+  if(m.win&&ranges.some(([a,b])=>a<=m.at&&m.at<m.resolved&&m.resolved<b)){
+   const key=identity(x,m)
+   if(covered.has(key))throw Error('同一正式点重复计入')
+   if(targets.has(key)){covered.set(key,m);minutes+=(m.resolved-m.at)/M}
+  }
+  if(!belongs(m.at,ranges,true))continue
+  const bp=move(x,m)
+  if(!valid(bp))throw Error('满期提示缺少价格')
+  due.push({x,m,bp,wait:(m.at-x.at)/M})
+  wins+=Number(bp>0)
+  hits+=Number(m.win)
+ }
+ const n=due.length, count=strict.length
+ const fill=strict.filter(f=>!covered.has(formalId(f))&&belongs(f.at,ranges,true))
+ const sw=wins+fill.filter(f=>f.bp>0).length, sn=n+fill.length
+ return {k,due,covered,n,wins,hits,sw,sn,count,rate:ratio(wins,n),ok:ratio(hits,n),total:ratio(sw,sn),
+  bp:mean(due.map(u=>u.bp)),wait:mean(due.map(u=>u.wait)),lead:count?minutes/count:null,hit:covered.size,coverage:ratio(covered.size,count)}
+}
+function countPairs(raw,target){
+ const keys=new Map(raw.due.map(u=>[u.x,u]))
+ return target.due.flatMap(y=>{
+  const x=keys.get(y.x)
+  if(!x||!same(x.m,y.m))return []
+  const dt=(y.m.at-x.m.at)/M
+  return [{o:y.x,dt,before:x.bp>0,after:y.bp>0,fixed:y.x.side*(x.m.cl-y.m.op)>0}]
+ })
+}
+function renderStats(){
+ const ranges=meta.windows[val('window')]
+ const rows=data.q.filter(inScope), strict=data.formal.filter(f=>inScope(f)&&belongs(f.at,ranges))
+ table=plans.map(k=>measure(rows,strict,k,ranges))
+ map=Object.fromEntries(table.map(u=>[u.k,u]))
+ const raw=map.q, select=map[ref], delta=diff(select.rate,raw.rate)
+ pairs=countPairs(raw,select)
+ say('scope',ranges.map(([a,b])=>day(a)+' 至 '+day(b)).join('　+　')+'　UTC，含起始日，不含截止日')
+ const card=(title,num,subtitle,lead='')=>'<div class="metric '+lead+'"><label>'+title+'</label><strong>'+num+'</strong><small>'+subtitle+'</small></div>'
+ fill('kpis',card(name(ref)+' · 顺向率',pct(select.rate),select.wins+' / '+select.n+' 次满期提示','lead')+
+  card('原极值确认率',pct(select.ok),select.hits+' / '+select.n+' 次满期提示')+
+  card('正式点提前覆盖',pct(select.coverage),select.hit+' / '+select.count+' 个正式点')+
+  card('全体正式点平均提前',fmt(select.lead)+' 分',valid(select.lead)?'较原快验 '+signed(diff(select.lead,raw.lead))+' 分钟':'本段没有正式点'))
+ $('compare').querySelector('tbody').innerHTML=table.map((u,i)=>'<tr data-select="'+u.k+'" class="'+(ref===u.k?'active':'')+'"><td><button class="link" data-method="'+u.k+'" aria-pressed="'+(ref===u.k)+'" style="color:'+colors[i]+'">'+(i+1)+'　'+names[i]+'</button></td><td>'+rcell(u.wins,u.n)+'</td><td>'+(i?pp(diff(u.rate,raw.rate))+'<small>百分点</small>':'基准')+'</td><td>'+signed(u.bp)+'</td><td>'+rcell(u.hits,u.n)+'</td><td>'+rcell(u.hit,u.count)+'</td><td>'+fmt(u.lead)+' 分<small>平均等 '+fmt(u.wait)+' 分</small></td><td>'+rcell(u.sw,u.sn)+'</td></tr>').join('')
+ const missing=Array.from(raw.covered.keys()).filter(k=>!select.covered.has(k)).length
+ const added=Array.from(select.covered.keys()).filter(k=>!raw.covered.has(k)).length
+ const ci=!val('coin')&&!val('kind')&&!+val('side')&&data.limits[val('window')+'/'+ref]
+ const tip=ci?' 发报周重抽的差值 95% 区间为 '+signed(ci[0])+' 至 '+signed(ci[1])+' 个百分点。':''
+ const result=valid(delta)?'<b>'+name(ref)+'</b> 的顺向率较原快验 '+signed(delta)+' 个百分点。'+tip:'本组缺少可比的满期样本。'
+ fill('verdict',result+' 提前覆盖新增 '+added+' 个，丢失 '+missing+' 个。补位后计入未提前的满期正式点 '+(select.sn-select.n)+' 个。'+(select.n<30?' 这一组样本很少。':''))
+ say('contrastName','原快验　/　'+name(ref))
+ say('targetName','对照 · '+name(ref))
+ const bands=['上行','震荡','下行']
+ $('bands').querySelector('tbody').innerHTML=bands.map(b=>{
+  const sub=u=>u.due.filter(y=>y.x.state===b), a=sub(raw),c=sub(select)
+  const w=t=>t.filter(y=>y.bp>0).length
+  return '<tr><td>'+b+'</td><td>'+rcell(w(a),a.length)+'</td><td>'+rcell(w(c),c.length)+'</td><td>'+pp(diff(ratio(w(c),c.length),ratio(w(a),a.length)))+'<small>百分点</small></td><td>'+fmt(mean(c.map(o=>o.wait)))+' 分</td></tr>'
+ }).join('')
+ const later=pairs.filter(x=>x.dt>0), match=later.filter(x=>x.dt<30)
+ const n=match.length, total=later.length, f=cb=>later.filter(cb).length, h=key=>match.filter(x=>x[key]).length
+ fill('pairs',later.length?'同版推迟 <b>'+total+'</b> 次，转顺向 <b>'+f(x=>!x.before&&x.after)+'</b> 次，转未顺向 <b>'+f(x=>x.before&&!x.after)+'</b> 次。'+(n?' 其中 '+n+' 次推迟不足 30 分钟。原本 '+h('before')+' 次顺向，推迟后各观察 30 分钟为 '+h('after')+' 次，仍按原终点为 '+h('fixed')+' 次。':''):'当前选择没有同版推迟的满期配对。')
+ function sensitivity(u){
+  const fixed=u.due.filter(({x,m})=>x.side*(m.cl-m.delay[0])>0).length
+  const roll=u.due.filter(({x,m})=>x.side*(m.delay[1]-m.delay[0])>0).length
+  return {fixed,roll,a:ratio(fixed,u.n),b:ratio(roll,u.n)}
+ }
+ const base=sensitivity(raw)
+ $('slip').querySelector('tbody').innerHTML=table.map((u,i)=>{
+  const s=sensitivity(u)
+  const col=x=>i?pp(x)+'<small>百分点</small>':'基准'
+  return '<tr class="'+(u.k===ref?'active':'')+'"><td style="color:'+colors[i]+'"><b>'+(i+1)+' '+name(u.k)+'</b></td><td>'+rcell(u.wins,u.n)+'</td><td>'+rcell(s.fixed,u.n)+'</td><td>'+col(diff(s.a,base.a))+'</td><td>'+rcell(s.roll,u.n)+'</td><td>'+col(diff(s.b,base.b))+'</td></tr>'
+ }).join('')
+ const branchText=(u,k)=>{
+  const t=u.due.filter(z=>z.x.branch===k)
+  const w=t.filter(z=>z.bp>0).length
+  return w+' / '+t.length+'（'+pct(ratio(w,t.length))+'）'
+ }
+ fill('split','按快验原始分支看，'+name(ref)+' 中分型初现的原顺向为 '+branchText(select,'分型快验')+'，反向延伸为 '+branchText(select,'延伸快验')+'。分型初现不受这些等待方式影响。')
+ drawPlot()
+ selectCases()
+}
+function svgText(x,y,t,anchor='middle',color='#61777d',size=11){
+ return '<text x="'+x+'" y="'+y+'" fill="'+color+'" font-size="'+size+'" text-anchor="'+anchor+'">'+t+'</text>'
+}
+function line(x1,y1,x2,y2,stroke='#dfe9e7',extra=''){
+ return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+stroke+'" '+extra+'/>'
+}
+function drawPlot(){
+ const svg=$('plot'),w=svg.clientWidth,h=svg.clientHeight
+ if(!w)return
+ const visible=table.filter(a=>valid(a.rate)&&valid(a.lead))
+ if(!visible.length){svg.innerHTML=svgText(w/2,h/2,'这一组没有足够的可比信号');say('plotNote','');return}
+ const left=51,right=w-24,top=25,bottom=h-31
+ const list=visible.map(a=>a.rate)
+ let low=Math.max(0,Math.floor(Math.min(...list))-1), high=Math.min(100,Math.ceil(Math.max(...list))+1)
+ const maxEarly=Math.max(...visible.map(a=>a.lead),5)*1.08
+ const X=v=>left+v*(right-left)/maxEarly,Y=v=>bottom-(v-low)*(bottom-top)/(high-low)
+ let pic=''
+ for(let i=0;i<=4;i++){
+  const price=low+(high-low)*i/4,early=maxEarly*i/4
+  pic+=line(left,Y(price),right,Y(price))+svgText(left-7,Y(price)+4,fmt(price,1)+'%','end')
+  pic+=svgText(X(early),h-9,fmt(early,1)+' 分')
+ }
+ if(low<50&&high>50)pic+=line(left,Y(50),right,Y(50),'#8a999b','stroke-dasharray="4 3"')
+ const labels=[]
+ for(const a of visible){
+  const ix=index(a.k),col=colors[ix-1],ox=X(a.lead),oy=Y(a.rate)
+  let x=ox,y=oy
+  for(let j=0;j<90;j++){
+   if(x>=left-3&&x<=w-13&&y>=13&&y<=bottom+5&&labels.every(l=>Math.hypot(l[0]-x,l[1]-y)>24))break
+   x=ox+(23+Math.floor(j/12)*8)*Math.cos(j*Math.PI/6)
+   y=oy+(23+Math.floor(j/12)*8)*Math.sin(j*Math.PI/6)
+  }
+  labels.push([x,y])
+  if(x!==ox||y!==oy)pic+=line(x,y,ox,oy,col)+'<circle cx="'+ox+'" cy="'+oy+'" r="3" fill="'+col+'"/>'
+  pic+='<g><title>'+name(a.k)+'　提前 '+fmt(a.lead)+' 分　'+pct(a.rate)+'</title><circle cx="'+x+'" cy="'+y+'" r="10" fill="'+col+'" '+(ref===a.k?'stroke="#123c42" stroke-width="2"':'')+'/>'+svgText(x,y+4,ix,'middle','white',12)+'</g>'
+ }
+ svg.innerHTML=pic
+ fill('plotNote',plans.map((k,i)=>'<span style="color:'+colors[i]+';white-space:nowrap">'+(i+1)+' '+name(k)+'</span>').join('　'))
+}
+function selectCases(){
+ const a=val('state'),b=val('branch'),c=val('outcome'),ranges=meta.windows[val('window')]
+ cases=data.q.filter(x=>{
+  if(!inScope(x)||!belongs(x.at,ranges)||a&&a!==x.state||b&&b!==x.branch)return false
+  if(!c)return true
+  const q=x.plans.q,m=x.plans[ref]
+  if(c==='revoked')return belongs(x.at,ranges,true)&&!q.win
+  if(!m||!belongs(m.at,ranges,true)||!belongs(x.at,ranges,true))return false
+  if(c==='retry')return m.action==='重新达标'
+  if(!same(q,m)||m.at<=q.at)return false
+  const before=move(x,q)>0,after=move(x,m)>0
+  return c==='later'||(c==='better'&&!before&&after)||(c==='worse'&&before&&!after)
+ }).reverse()
+ $('playNow').disabled=$('openCases').disabled=!cases.length
+ const btn=cases.length?'逐分钟回放　'+cases.length+' 条 →':'没有符合的快验'
+ say('openCases',btn);say('playNow',btn)
+}
+function listing(){
+ const t=val('outcome')
+ say('caseScope',scopeName()+'　/　'+(t?'按事后结果筛选 · ':'')+$('outcome').selectedOptions[0].textContent+'　/　'+name(ref))
+ fill('case',cases.map((x,i)=>'<option value="'+i+'">'+date(x.at)+'　'+x.coin+'　'+x.point+'　'+(x.branch==='分型快验'?'分型初现':'反向延伸')+'</option>').join(''))
+ $('case').value=slot
+}
+async function uncompress(id){
+ const raw=atob($(id).textContent.trim()),bytes=new Uint8Array(raw.length)
+ for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
+ const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
+ return new Uint8Array(await new Response(stream).arrayBuffer())
+}
+async function bars(k){
+ const b=await uncompress(k),n=b.length/16
+ if(n!==(meta.end-meta.first)/M)throw Error('内置行情根数不符')
+ const bytes=new Uint8Array(b.length)
+ for(let j=0;j<16;j++)for(let i=0;i<n;i++)bytes[16*i+j]=b[j*n+i]
+ const a=new Int32Array(bytes.buffer)
+ for(let i=4;i<a.length;i+=4){
+  const p=a[i-1]
+  for(let j=0;j<4;j++)a[i+j]+=p
+ }
+ return a
+}
+function halt(){
+ clearInterval(ticker);ticker=null;say('auto','自动播放')
+}
+function loading(flag,msg='正在本地解开逐分钟数据…'){
+ say('loader',msg);$('loader').hidden=!flag;$('main').hidden=flag
+}
+function fail(e){
+ halt();loading(true,'页面校验失败。请用支持本地解压的新版浏览器打开完整 HTML。详情　'+e.message)
+ console.error(e)
+}
+async function chooseVenue(code){
+ halt()
+ const id=++token
+ try{
+  loading(true)
+  venue=code
+  data=groups[venue]||(groups[venue]=JSON.parse(new TextDecoder().decode(await uncompress(venue+'-events'))))
+  if(id!==token)return
+  fill('venues',meta.venues.map(k=>'<button data-venue="'+k+'" class="'+(venue===k?'active':'')+'" aria-pressed="'+(venue===k)+'">'+(k==='Binance'?'币安':k)+'</button>').join(''))
+  loading(false)
+  renderStats()
+ }catch(e){fail(e)}
+}
+async function loadCase(i,from=0){
+ halt()
+ if(i<0||i>=cases.length)return
+ const id=++token,focus=cases[i],k=venue+'-'+focus.coin
+ try{
+  if(k!==symbol){
+   loading(true,'正在读取 '+venue+' · '+focus.coin+' 分钟线…')
+   const t=await bars(k)
+   if(id!==token)return
+   quotes=t;symbol=k
+  }
+  slot=i;selected=focus
+  $('dashboard').hidden=true;$('player').hidden=false
+  loading(false)
+  $('line').max=Math.min(data.limit,(meta.end-selected.at)/M)
+  $('case').value=slot;$('prev').disabled=!i;$('next').disabled=i===cases.length-1
+  say('count',(i+1)+' / '+cases.length)
+  setFrame(from)
+ }catch(e){fail(e)}
+}
+function goHome(){
+ halt();++token;selected=null;chart=null
+ $('dashboard').hidden=false;$('player').hidden=true
+ loading(false)
+ drawPlot();window.scrollTo(0,0)
+}
+function play(){
+ if(ticker){halt();return}
+ if(frame>=+$('line').max)setFrame(-5)
+ say('auto','暂停播放')
+ ticker=setInterval(()=>setFrame(frame+1),500)
+}
+function startCases(){
+ if(!cases.length)return
+ slot=0;listing();loadCase(0);window.scrollTo(0,0)
+}
+function setFrame(ago){
+ const x=selected
+ if(!x)return
+ const cap=+$('line').max
+ frame=Math.max(-5,Math.min(cap,Math.trunc(ago)))
+ if(frame===cap)halt()
+ $('line').value=frame
+ $$('[data-shift]').forEach(b=>b.disabled=+b.dataset.shift>0?frame===cap:frame===-5)
+ $$('[data-at]').forEach(b=>b.disabled=+b.dataset.at>cap)
+ const now=x.at+frame*M,j=(now-meta.first)/M-1,ready=frame>=0,q=x.plans.q
+ say('date',date(now)+'　'+tz())
+ say('progress',(frame===0?'原快验首次发出':frame<0?'距原快验还有 '+(-frame)+' 分钟':'原快验后 '+frame+' 分钟')+'　·　当前五分钟主钟 '+hm(Math.floor(now/(5*M))*5*M)+(now===meta.end?'　·　资料截止':''))
+ say('stamp',venue+' · '+x.coin+(ready?'　'+x.point+'　'+x.state+(x.reg===x.state?'':' / '+x.reg):'　首报前'))
+ say('info',ready?(x.branch==='分型快验'?'分型初现':'反向延伸')+'　·　原快验 '+date(q.at)+'　·　原极值 '+price(q.p)+'　·　ATR '+fmt(+x.atr)+'　·　行情系数 '+signed(x.z)+'　·　'+x.id+(x.follow?' 跟随 '+x.follow:''):'按原快验倒推定位。当前只显示此前已收价格。')
+ const marks=new Map()
+ let seen=0
+ $('actual').querySelector('tbody').innerHTML=plans.map((k,i)=>{
+  const row='<tr data-plan="'+k+'" class="'+(k===ref?'active':'')+'"><td><b style="color:'+colors[i]+'">'+(i+1)+' '+name(k)+'</b></td>'
+  const a=x.plans[k]
+  if(!a||now<a.at)return row+'<td>暂未发报</td><td>—</td>'.concat('<td>—</td>'.repeat(5))+'</tr>'
+  const elapsed=(now-a.at)/M,t=(a.at-meta.first)/M
+  const op=elapsed>=1?quotes[4*t]:null,cl=elapsed>=30?quotes[4*(t+29)+3]:null
+  const bp=cl!==null?x.side*10000*(cl-op)/op:null
+  const resolved=a.resolved!==null&&a.resolved<=now
+  const label=resolved?a.status:elapsed>=240?'观察期满':'待核验'
+  if(!marks.has(a.at))marks.set(a.at,[])
+  marks.get(a.at).push(i+1);seen++
+  const detail=resolved?'<small>'+hm(a.resolved)+' · '+((a.resolved-a.at)/M)+' 分后</small>':''
+  return row+'<td>'+hm(a.at)+'<small>等 '+((a.at-x.at)/M)+' 分</small></td><td>'+a.action+'<small>'+(valid(a.value)?'估计 '+signed(100*a.value)+' 点':a.bounds?'主钟 '+hm(a.main)+'<br>'+price(a.bounds[0])+' 至 '+price(a.bounds[1]):'主钟 '+hm(a.main))+'</small></td><td>'+price(a.p)+'<small>v'+a.v+' · '+date(a.ext).slice(5)+'</small></td><td>'+price(op)+'</td><td>'+price(cl)+'</td><td class="'+tone(bp)+'">'+signed(bp)+'<small>'+(valid(bp)?(bp>0?'顺向':bp===0?'平价':'逆向'):'')+'</small></td><td>'+label+detail+'</td></tr>'
+ }).join('')
+ say('standing','当前已发 '+seen+' / '+plans.length+'。'+(now===meta.end?' 已到历史终点，未到期仍保留待核验。':' 同一行的结构与价格按它自己的时钟展开。')+(ready&&x.branch==='分型快验'?' 本条原生分型，所有观察时点一致。':''))
+ const m=x.plans[ref]
+ if(m&&now>=m.at){
+  const i=(m.at-meta.first)/M,age=(now-m.at)/M
+  const op2=age>=3?quotes[4*(i+2)]:null
+  const value=d=>age>=d?signed(x.side*10000*(quotes[4*(i+d-1)+3]-op2)/op2)+' bp':'待收'
+  say('delayed',name(ref)+' 晚两分钟取价　第三分开 '+price(op2)+'　·　同终点 '+value(30)+'　·　满 30 分 '+value(32))
+ }else say('delayed','')
+ drawBars(j,marks)
+}
+function readBar(i){
+ const b=i*4
+ const vals=['开','高','低','收'].map((t,j)=>t+price(quotes[b+j]))
+ say('ohlc',hm(meta.first+(i+1)*M)+'　'+vals.join('　'))
+}
+function drawBars(end,marks){
+ const svg=$('bars'),w=svg.clientWidth,h=svg.clientHeight
+ if(!w)return
+ const count=Math.max(22,Math.min(72,Math.floor((w-72)/9))),start=Math.max(0,end-count+1)
+ const l=4,r=w-69,top=62,bottom=h-26,step=(r-l)/count
+ const X=i=>l+(i-start+.5)*step
+ let max=-Infinity,min=Infinity,pic=''
+ for(let i=start;i<=end;i++){
+  max=Math.max(max,quotes[i*4+1]);min=Math.min(min,quotes[i*4+2])
+ }
+ const gap=Math.max(2,Math.ceil((max-min)*.075))
+ min-=gap;max+=gap
+ const Y=v=>top+(max-v)*(bottom-top)/(max-min)
+ for(let j=0;j<5;j++){
+  const v=min+(max-min)*j/4
+  pic+=line(l,Y(v),r,Y(v))+svgText(w-1,Y(v)+4,price(v),'end')
+ }
+ const skip=Math.max(5,5*Math.ceil(53/step/5))
+ for(let i=start;i<=end;i++){
+  const x=X(i),t=meta.first+(i+1)*M
+  if((t/M)%skip===0&&x>16&&x<r-11)pic+=line(x,top,x,bottom,'#ecf0ef')+svgText(x,h-6,hm(t))
+  const b=4*i,o=quotes[b],a=quotes[b+1],d=quotes[b+2],c=quotes[b+3]
+  const color=c>o?'#0e8576':c<o?'#bf5240':'#698186',width=Math.min(12,step*.68)
+  pic+=line(x,Y(a),x,Y(d),color)+'<rect x="'+(x-width/2)+'" y="'+Math.min(Y(c),Y(o))+'" width="'+width+'" height="'+Math.max(1,Math.abs(Y(c)-Y(o)))+'" rx=".55" fill="'+color+'"/>'
+ }
+ const y=Y(quotes[end*4+3])
+ pic+=line(l,y,r,y,'#527185','stroke-dasharray="3 5"')
+ const labels=[[],[]]
+ for(const [t,ids] of [...marks].sort((a,b)=>b[0]-a[0])){
+  const i=(t-meta.first)/M-1
+  if(i<start||i>end)continue
+  const text=ids.join('·'),width=10+10*ids.length+4*(ids.length-1),x=X(i)
+  let a=Math.max(width/2,Math.min(r-width/2,x)),row=0
+  const prev=u=>u.length?u.at(-1):r+4
+  if(a+width/2+3>prev(labels[0]))row=1
+  if(a+width/2+3>prev(labels[row]))a=prev(labels[row])-width/2-5
+  if(a<width/2)a=width/2
+  labels[row].push(a-width/2)
+  const y=3+row*23
+  const col=ids.includes(index(ref))?'#006a60':'#465f73'
+  pic+=line(x,top,x,bottom,col,'stroke-dasharray="3 4"')+line(a,y+20,x,top,col)+'<rect x="'+(a-width/2)+'" y="'+y+'" width="'+width+'" height="20" rx="5" fill="'+col+'"/>'+svgText(a,y+14,text,'middle','white',12)
+ }
+ svg.innerHTML=pic
+ chart={start,end,step,l,r,marks}
+ readBar(end)
+}
+$('bars').onpointermove=e=>{
+ if(!chart)return
+ const px=e.clientX-$('bars').getBoundingClientRect().left
+ const i=chart.start+Math.floor((px-chart.l)/chart.step)
+ readBar(Math.min(chart.end,Math.max(chart.start,i)))
+}
+$('bars').onpointerleave=()=>{if(chart)readBar(chart.end)}
+$('venues').onclick=e=>{const a=e.target.closest('button[data-venue]');if(a&&a.dataset.venue!==venue)chooseVenue(a.dataset.venue)}
+$('compare').onclick=e=>{const a=e.target.closest('tr[data-select]');if(a){ref=a.dataset.select;renderStats()}}
+$('tz').onclick=()=>{
+ offset=offset?0:8
+ say('tz',offset?'显示 UTC':'显示北京时间')
+ if(selected){listing();setFrame(frame)}
+}
+$('home').onclick=goHome
+$('openCases').onclick=$('playNow').onclick=startCases
+$('auto').onclick=play
+$('retry').onclick=()=>{halt();setFrame(-5)}
+$('line').oninput=()=>{halt();setFrame(+val('line'))}
+$('prev').onclick=()=>loadCase(slot-1)
+$('next').onclick=()=>loadCase(slot+1)
+$('case').onchange=()=>loadCase(+val('case'))
+$$('[data-shift]').forEach(b=>b.onclick=()=>{halt();setFrame(frame+ +b.dataset.shift)})
+$$('[data-at]').forEach(b=>b.onclick=()=>{halt();setFrame(+b.dataset.at)})
+for(const id of ['coin','kind','side','window'])$(id).onchange=renderStats
+for(const id of ['state','branch','outcome'])$(id).onchange=selectCases
+window.addEventListener('keydown',e=>{
+ if(!selected||$('main').hidden||e.ctrlKey||e.metaKey||e.altKey||e.target.closest('select,input,textarea'))return
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+  e.preventDefault();halt();setFrame(frame+(e.key==='ArrowLeft'?-1:1)*(e.shiftKey?5:1))
+ }else if(e.code==='Space'&&!e.target.closest('button')){e.preventDefault();play()}
+ else if(e.key==='Escape')goHome()
+})
+document.addEventListener('visibilitychange',()=>{if(document.hidden)halt()})
+window.addEventListener('resize',()=>{if(selected&&chart)drawBars(chart.end,chart.marks);else if(data)drawPlot()})
+fill('window',Object.keys(meta.windows).map(k=>'<option>'+k+'</option>').join(''))
+$('window').value='近期'
+fill('kind','<option value="">全部点型</option><option>一类</option><option value="二类">二类 · 普通</option><option value="类二">类二 · 跟随</option><option>三类</option>')
+for(const field of ['window','kind','side','state','branch','outcome','coin']){
+ const query=startParams.get(field)
+ if(query&&[...$(field).options].some(o=>o.value===query))$(field).value=query
+}
+chooseVenue(venue)
+</script>
+</body></html>

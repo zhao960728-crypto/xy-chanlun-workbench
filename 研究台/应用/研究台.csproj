@@ -7,8 +7,8 @@
     <ApplicationIcon>XY.ico</ApplicationIcon>
     <AssemblyName>XYResearch</AssemblyName>
     <Product>XY 交易研究台</Product>
-    <Version>2.8.0</Version>
-    <InformationalVersion>2.8.0</InformationalVersion>
+    <Version>2.15.0</Version>
+    <InformationalVersion>2.15.0</InformationalVersion>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <PlatformTarget>x64</PlatformTarget>

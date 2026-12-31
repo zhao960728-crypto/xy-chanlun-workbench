@@ -1,5 +1,6 @@
 using System.Net;
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using MarketSync;
 using Microsoft.AspNetCore.Builder;
@@ -37,12 +38,14 @@ internal sealed class LocalDesk : IDisposable
         ? market : throw new ArgumentException("研究台仅支持 BTC、ETH 的 USDT 永续");
     readonly WebApplication app;
     readonly QuoteSync sync;
+    readonly EnvironmentSync environment;
     readonly string ticket = Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
+    readonly byte[] ticketBytes;
     readonly Dictionary<string,byte[]> assets = new();
     readonly object cacheLock = new();
     readonly Dictionary<string,Lazy<FrameBook>> cache = new();
     readonly LinkedList<string> order = new();
-    readonly SemaphoreSlim work = new(2);
+    readonly SemaphoreSlim work = new(3);
     readonly CancellationTokenSource stopping = new();
     readonly JsonSerializerOptions json = new(JsonSerializerDefaults.Web);
     string origin = "";
@@ -50,7 +53,9 @@ internal sealed class LocalDesk : IDisposable
 
     internal LocalDesk(MarketArchive store)
     {
+        ticketBytes = Encoding.UTF8.GetBytes(ticket);
         archive = store;
+        environment = new(store);
         var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions {
             Args = [], EnvironmentName = "Production", ContentRootPath=AppContext.BaseDirectory });
         builder.Logging.ClearProviders();
@@ -78,6 +83,7 @@ internal sealed class LocalDesk : IDisposable
 
     void Publish(string id,FrameBook? verified)
     {
+        environment.Invalidate();
         lock(cacheLock)
         {
             cache.Remove(id);
@@ -143,7 +149,8 @@ internal sealed class LocalDesk : IDisposable
             await res.Body.WriteAsync(file,ct);
             return;
         }
-        if (req.Headers["X-XY-Session"]!=ticket)
+        if (!CryptographicOperations.FixedTimeEquals(
+                Encoding.UTF8.GetBytes(req.Headers["X-XY-Session"].ToString()), ticketBytes))
         { res.StatusCode=403; return; }
         string id=req.Query["market"].ToString();
         try
@@ -156,18 +163,33 @@ internal sealed class LocalDesk : IDisposable
                     long now=FrameBook.Now;
                     payload=new { now, periods=FrameBook.Periods,
                         markets=QuoteSync.Targets(QuoteSync.Pair).Select(m=>archive.Info(m,now)).ToArray(),
+                        board=BoardDisplay.Load(archive.Workspace,json),
                         sync=sync.State,version=Study.Version,portfolioVersion=CrossYearModel.Version,
-                        guardVersion=DrawdownBudget.Version,growthVersion=GrowthStudy.Version,strictVersion=StrictStudy.Version };
+                        guardVersion=DrawdownBudget.Version,growthVersion=GrowthStudy.Version,strictVersion=StrictStudy.Version,
+                        priorityVersion=PriorityCatalog.Version,boostVersion=BoostCatalog.Version };
                     break;
                 case ("GET","/api/status"): payload=sync.State; break;
+                case ("POST","/api/board-display"):
+                    var display=await req.ReadFromJsonAsync<BoardDisplay>(json,ct)
+                        ?? throw new ArgumentException("缺少指标显示设置");
+                    display.Save(archive.Workspace,json);
+                    payload=new {ok=true};
+                    break;
                 case ("POST","/api/sync"): payload=sync.Start(id); break;
+                case ("POST","/api/environment-sync"):
+                    using (var update=CancellationTokenSource.CreateLinkedTokenSource(ct,stopping.Token))
+                        payload=await environment.Update(update.Token);
+                    break;
                 case ("POST","/api/stop"): sync.Stop(); payload=sync.State; break;
                 case ("POST","/api/reload"):
                     foreach (var target in QuoteSync.Targets(id)) Publish(target,null);
                     payload=new {ok=true};
                     break;
+                case ("GET","/api/quote"):
                 case ("GET","/api/chart"):
+                case ("GET","/api/close-flow"):
                 case ("GET","/api/analysis"):
+                case ("GET","/api/calibration-window"):
                 case ("POST","/api/portfolio"):
                 case ("POST","/api/study"):
                     Comparison? portfolio=path=="/api/portfolio" ? await req.ReadFromJsonAsync<Comparison>(json,ct)
@@ -179,17 +201,63 @@ internal sealed class LocalDesk : IDisposable
                     try
                     {
                         using var cancel=CancellationTokenSource.CreateLinkedTokenSource(ct,stopping.Token);
-                        var data=Get(portfolio!=null ? "BTC-USDT-SWAP" : p?.Market??RequireSwap(id));
-                        cancel.Token.ThrowIfCancellationRequested();
-                        if (portfolio!=null) payload=portfolio.Evaluate(data,Get("ETH-USDT-SWAP"),cancel.Token,archive);
-                        else if (p!=null) payload=Study.Compare(data,p,cancel.Token);
+                        if (portfolio!=null)
+                        {
+                            var btcTask=Task.Run(()=>Get("BTC-USDT-SWAP"),cancel.Token);
+                            var ethTask=Task.Run(()=>Get("ETH-USDT-SWAP"),cancel.Token);
+                            await Task.WhenAll(btcTask,ethTask);
+                            cancel.Token.ThrowIfCancellationRequested();
+                            payload=portfolio.Evaluate(await btcTask,await ethTask,cancel.Token,archive);
+                        }
+                        else if (p!=null)
+                        {
+                            var data=Get(p.Market);
+                            cancel.Token.ThrowIfCancellationRequested();
+                            payload=Study.Compare(data,p,cancel.Token);
+                        }
+                        else if (path=="/api/quote")
+                        {
+                            string market=RequireSwap(id);
+                            if (!long.TryParse(req.Query["at"],out long at))
+                                throw new ArgumentException("缺少收盘时间");
+                            var data=Get(market);
+                            cancel.Token.ThrowIfCancellationRequested();
+                            if (at==0) at=data.End;
+                            int minuteCount=data.Cut(at);
+                            payload=new { at,
+                                quote=MarketArchive.Describe(data.Id,data.Begin,data.Minutes,minuteCount),
+                                gaps=data.Gaps.Where(g=>g.Start<at).Select(g=>new { g.Start, End=Math.Min(g.End,at) }).ToArray() };
+                        }
                         else
                         {
+                            var data=Get(RequireSwap(id));
+                            cancel.Token.ThrowIfCancellationRequested();
                             if (!int.TryParse(req.Query["tf"],out int tf) || !long.TryParse(req.Query["at"],out long at))
                                 throw new ArgumentException("缺少收盘时间或周期");
                             if (at==0) at=data.End;
-                            payload=path=="/api/analysis" ? Views.Analysis(data,tf,at)
-                                : Views.Chart(data,tf,at,int.TryParse(req.Query["limit"],out int limit) ? limit : 180);
+                            int horizon=6;
+                            long? originAt=null;
+                            if (path is "/api/analysis" or "/api/chart" or "/api/calibration-window")
+                            {
+                                if (req.Query.ContainsKey("horizon") &&
+                                    (!int.TryParse(req.Query["horizon"],out horizon) || horizon is not (3 or 6 or 12 or 24)))
+                                    throw new ArgumentException("无效的推演长度");
+                                if (path=="/api/analysis" && req.Query.ContainsKey("origin"))
+                                {
+                                    if (!long.TryParse(req.Query["origin"],out var start))
+                                        throw new ArgumentException("无效的固定起点");
+                                    originAt=start;
+                                }
+                            }
+                            payload=path switch
+                            {
+                                "/api/analysis" => Views.Analysis(data,tf,at,horizon,originAt,cancel.Token,archive,environment.Current),
+                                "/api/calibration-window" => PulseWindow.Run(data,environment.Current,tf,horizon,
+                                    int.TryParse(req.Query["days"],out int days)?days:0,at,cancel.Token),
+                                "/api/close-flow" => ChanCloseFlow.Read(data,tf,at),
+                                _ => Views.Chart(data,tf,at,int.TryParse(req.Query["limit"],out int limit) ? limit : 180,
+                                    horizon,cancel.Token,environment.Current)
+                            };
                         }
                     }
                     finally {work.Release();}
@@ -203,13 +271,14 @@ internal sealed class LocalDesk : IDisposable
         {
             res.StatusCode=e is InvalidDataException or JsonException or ArgumentException or BadHttpRequestException ? 400 : 500;
             string error = e is InvalidDataException or ArgumentException ? e.Message :
-                e is JsonException ? "策略参数格式无效" : "读取或计算失败，请检查行情并重试";
+                e is JsonException ? "参数格式无效" : "读取或计算失败，请检查行情并重试";
             await res.WriteAsJsonAsync(new {error},json,ct);
         }
     }
 
     public void Dispose()
     {
+        sync.Stop();
         stopping.Cancel();
         app.StopAsync(TimeSpan.FromSeconds(4)).GetAwaiter().GetResult();
         app.DisposeAsync().AsTask().GetAwaiter().GetResult();

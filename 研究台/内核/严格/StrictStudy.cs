@@ -36,14 +36,15 @@ internal sealed class StrictStudy
         var fees=TwoClockStudy.Costs(cost);
         bool guarded=request.Revision==DrawdownBudget.Version;
         var low=guarded?MarginPlan.Guarded:MarginPlan.Stable;
-        Run[] runs=[
-            Source.Evaluate(low,fees,"stable",guarded?"稳健组 · 控仓":"稳健组","双周期。以每年日均 3 单和 10% 回撤为研究目标。",token),
-            Replay(cost,token,out var combined),
-            Source.Evaluate(low,fees,"shortOnly","只做短线","稳健仓位，只看五分钟三路信号。",token,slow:false),
-            Source.Evaluate(low,fees,"swingOnly","只做长线","稳健仓位，只看 12 小时和日线。",token,fast:false),
-            Replay(cost,token,out var quick,swing:false),
-            Replay(cost,token,out var macro,fast:false)
-        ];
+        var runs = new Run[6];
+        MatchStats combined = null!, quick = null!, macro = null!;
+        ParallelRun.Invoke(token,
+            () => runs[0] = Source.Evaluate(low, fees, "stable", guarded ? "稳健组 · 控仓" : "稳健组", "双周期。以每年日均 3 单和 10% 回撤为研究目标。", token),
+            () => runs[1] = Replay(cost, token, out combined),
+            () => runs[2] = Source.Evaluate(low, fees, "shortOnly", "只做短线", "稳健仓位，只看五分钟三路信号。", token, slow: false),
+            () => runs[3] = Source.Evaluate(low, fees, "swingOnly", "只做长线", "稳健仓位，只看 12 小时和日线。", token, fast: false),
+            () => runs[4] = Replay(cost, token, out quick, swing: false),
+            () => runs[5] = Replay(cost, token, out macro, fast: false));
         var sample=request.Sample switch {"early"=>"前 70%","late"=>"后 30%",_=>"完整区间"};
         var venue=btc.Venue;
         string revision=model.Id switch {"priority"=>PriorityCatalog.Version,"boost"=>BoostCatalog.Version,_=>Version};

@@ -40,23 +40,32 @@ internal sealed class StrictInputs
     {
         From=Since(btc,eth,local.Warmup);
         if(From>local.Warmup)throw new InvalidDataException("缺少完整预热行情");
-        BtcSha=HistoryHash(btc,From,local.End);EthSha=HistoryHash(eth,From,local.End);
         int skip=checked((int)((local.Warmup-From)/(5*M)));
         int size=local.Short[0].Bars.Length/5;
+        string btcSha = null!, ethSha = null!;
         FiveMinuteStudy.Market[] full;
         RangeState state;
         SwingModel.Order[][] original;
         if(skip==0)
         {
+            ParallelRun.Invoke(cancel,
+                () => btcSha = HistoryHash(btc, From, local.End),
+                () => ethSha = HistoryHash(eth, From, local.End));
             full=local.Short;state=local.State;original=local.Swing;
         }
         else
         {
-            var pair=new[]{FiveMinuteStudy.Prepare("BTC",btc.MinuteRange(From,local.End),From+60*M,local.End),
-                FiveMinuteStudy.Prepare("ETH",eth.MinuteRange(From,local.End),From+60*M,local.End)};
+            FiveMinuteStudy.Market btcPair = null!, ethPair = null!;
+            ParallelRun.Invoke(cancel,
+                () => btcSha = HistoryHash(btc, From, local.End),
+                () => ethSha = HistoryHash(eth, From, local.End),
+                () => btcPair = FiveMinuteStudy.Prepare("BTC", btc.MinuteRange(From, local.End), From + 60 * M, local.End),
+                () => ethPair = FiveMinuteStudy.Prepare("ETH", eth.MinuteRange(From, local.End), From + 60 * M, local.End));
+            var pair = new[] { btcPair, ethPair };
             cancel.ThrowIfCancellationRequested();
             full=CrossYearModel.Apply(pair,out state);original=SwingModel.Build(pair);
         }
+        BtcSha=btcSha;EthSha=ethSha;
         var regimes=state.Changes.Where(x=>x.At>local.Start && x.At<local.End).ToList();
         regimes.Insert(0,new(local.Start,state[skip+12]));
         Regimes=[..regimes];
@@ -75,29 +84,57 @@ internal sealed class StrictInputs
             }
         // Preserve declared priority across timeframes. Aggregate only aligned,
         // complete bars. Decide gets the historical window ending at this close.
-        var blocks=new Dictionary<int,PriceBar[][]>();
         foreach(var rule in spec.Rules)
         {
             cancel.ThrowIfCancellationRequested();
             int k=rule.Coin,tf=rule.Frame,n=rule.Lookback;
             if(tf<=0 || tf%5!=0 || n<3 || k is not (0 or 1) || (n+2)*tf>HistoryDays*1440)
                 throw new InvalidDataException("长线所需历史超出预热范围");
-            if(!blocks.TryGetValue(tf,out var block))blocks[tf]=block=full.Select(x=>FrameBook.Aggregate(x.Bars,tf)).ToArray();
-            for(int i=n;i<block[k].Length;i++)
-            {
-                if((i&2047)==0)cancel.ThrowIfCancellationRequested();
-                long at=block[k][i].Time+tf*M;
-                int j=checked((int)((at-local.Warmup)/(5*M)));
-                if(j>=size)break;
-                if(j<12 || Long[k][j].Side!=0)continue;
-                if(at!=local.Short[k].Bars[5*j].Time || block[k][i].Time!=block[1-k][i].Time)
-                    throw new InvalidDataException("双币长线信号时钟不一致");
-                int side=HorizonSignals.Decide(block[k].AsSpan(i-n,n+1),block[1-k].AsSpan(i-n,n+1),rule);
-                if(side!=0)Long[k][j]=new(side,0,rule.StopBp,rule.TargetBp,rule.MaxMinutes,
-                    $"{tf} 分钟{rule.Label}",rule.Alternate);
-            }
         }
-        var five=full.Select(market=>FrameBook.Aggregate(market.Bars,5)).ToArray();
+        var tfs = spec.Rules.Select(r => r.Frame).Append(5).Distinct().ToArray();
+        var aggResults = new PriceBar[tfs.Length * 2][];
+        ParallelRun.For(0, tfs.Length * 2, cancel, idx =>
+            aggResults[idx] = FrameBook.Aggregate(full[idx & 1].Bars, tfs[idx >> 1]));
+        var blocks = new Dictionary<int, PriceBar[][]>(tfs.Length);
+        for (int idx = 0; idx < tfs.Length; idx++)
+            blocks[tfs[idx]] = [aggResults[idx * 2], aggResults[idx * 2 + 1]];
+        var ruleHits = new List<(int Index, int Side)>?[spec.Rules.Length];
+        ParallelRun.For(0, spec.Rules.Length, cancel, rIdx =>
+        {
+            var rule = spec.Rules[rIdx];
+            int k = rule.Coin, tf = rule.Frame, n = rule.Lookback;
+            var block = blocks[tf];
+            List<(int Index, int Side)>? hits = null;
+            for (int i = n; i < block[k].Length; i++)
+            {
+                if ((i & 2047) == 0) cancel.ThrowIfCancellationRequested();
+                long at = block[k][i].Time + tf * M;
+                int j = checked((int)((at - local.Warmup) / (5 * M)));
+                if (j >= size) break;
+                if (j < 12 || Long[k][j].Side != 0) continue;
+                if (at != local.Short[k].Bars[5 * j].Time || block[k][i].Time != block[1 - k][i].Time)
+                    throw new InvalidDataException("双币长线信号时钟不一致");
+                int side = HorizonSignals.Decide(block[k].AsSpan(i - n, n + 1), block[1 - k].AsSpan(i - n, n + 1), rule);
+                if (side != 0)
+                {
+                    hits ??= new();
+                    hits.Add((j, side));
+                }
+            }
+            if (hits != null) ruleHits[rIdx] = hits;
+        });
+        for (int rIdx = 0; rIdx < spec.Rules.Length; rIdx++)
+        {
+            var hits = ruleHits[rIdx];
+            if (hits == null) continue;
+            var rule = spec.Rules[rIdx];
+            int k = rule.Coin, tf = rule.Frame;
+            string label = $"{tf} 分钟{rule.Label}";
+            foreach (var (j, side) in hits)
+                if (Long[k][j].Side == 0)
+                    Long[k][j] = new(side, 0, rule.StopBp, rule.TargetBp, rule.MaxMinutes, label, rule.Alternate);
+        }
+        var five=blocks[5];
         var flow=spec.Flow==null?null:new QuoteWindow(spec.Flow);
         if(spec.Flow!=null && spec.Flow.Length+RangeState.Count+12>HistoryDays*288)
             throw new InvalidDataException("报价所需历史超出预热范围");

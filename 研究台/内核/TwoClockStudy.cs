@@ -29,8 +29,11 @@ internal sealed class TwoClockStudy
         End=p.Sample=="early"?Split:Boundary;
         Warmup=Start-60*Candle.Minute;
         token.ThrowIfCancellationRequested();
-        FiveMinuteStudy.Market[] raw=[FiveMinuteStudy.Prepare("BTC",btc.MinuteRange(Warmup,End),Start,End),
-            FiveMinuteStudy.Prepare("ETH",eth.MinuteRange(Warmup,End),Start,End)];
+        FiveMinuteStudy.Market btcRaw = null!, ethRaw = null!;
+        ParallelRun.Invoke(token,
+            () => btcRaw = FiveMinuteStudy.Prepare("BTC", btc.MinuteRange(Warmup, End), Start, End),
+            () => ethRaw = FiveMinuteStudy.Prepare("ETH", eth.MinuteRange(Warmup, End), Start, End));
+        FiveMinuteStudy.Market[] raw = [btcRaw, ethRaw];
         token.ThrowIfCancellationRequested();
         Short=CrossYearModel.Apply(raw,out var state);
         State=state;

@@ -1,3 +1,4 @@
+import { phaseLabel } from './boardData.js'
 export const $ = key => document.getElementById(key)
 const paths = {
   bars:'M5 3v5m0 8v5M2.5 8h5v8h-5zM12 1v3m0 10v4M9.5 4h5v10h-5zM19 7v4m0 7v4m-2.5-11h5v7h-5z',
@@ -41,6 +42,7 @@ export async function api(endpoint,body,signal,raw=false) {
 }
 export const periods=[1,5,15,30,60,240,1440]
 export const tf=x=>({60:'1小时',240:'4小时',1440:'日线'}[x]||x+'分钟')
+export const spanName=n=>n%1440===0?n/1440+'天':n%60===0?n/60+'小时':n+'分钟'
 export const periodButtons=(value)=>periods.map(p=>`<button data-tf="${p}" class="${p===value?'active':''}">${tf(p).replace('分钟','分')}</button>`).join('')
 export const num=(v,d=2)=>v==null || !Number.isFinite(v)?'—':v.toLocaleString('en-US',{maximumFractionDigits:d,minimumFractionDigits:d})
 export const px=v=>num(v,v>=10000?1:2)
@@ -50,7 +52,7 @@ export const rate=(v,d=1)=>v==null?'—':num(100*v,d)+'%'
 export const tone=v=>v>0?'pos':v<0?'neg':'neutral'
 export const val=(v,s)=>`<b class="${tone(v)}">${s}</b>`
 export const local=t=>t==null?'—':new Date(t+28800000).toISOString().slice(0,16).replace('T',' ')
-export const time=t=>local(t).slice(5)
+export const time=t=>t==null?'—':local(t).slice(5)
 export const inputTime=t=>local(t).replace(' ','T')
 export const coin=id=>id.split('-')[0]
 export const mode=id=>id.endsWith('SWAP')?'永续':'现货'
@@ -82,16 +84,16 @@ export function download(name,blob) {
 export function signalList(items){
   return items.length ? items.map(r=>`<button class="event" data-event="${r.at}" title="${esc(r.evidence)}">
     <span class="flag ${r.phase==='确认前筛除'||r.phase==='撤销'?'muted':tone(r.side)}">${esc(r.name)}</span>
-    <span>${esc(r.phase)} <small>v${r.version}</small></span>
+    <span>${esc(phaseLabel(r))} <small>v${r.version}</small></span>
     <time>${time(r.at)}</time>${icon('right')}</button>`).join(''):'<div class="empty">此时尚无可见信号</div>'
 }
-export function showEvents(events,filter='all'){
+export function showEvents(events,filter='all',scope='图内及此前最近 80 条'){
   const options=[['all','全部'],['confirmed','正式确认'],['preview','预判与修订'],['removed','撤销与筛除']]
   const selected=events.filter(e=>filter==='all'||(filter==='confirmed'?e.phase==='确认':filter==='preview'?['候选','修订'].includes(e.phase):['撤销','确认前筛除'].includes(e.phase)))
   dialog('信号记录',`<div class="pills">${options.map(([k,name])=>`<button data-filter="${k}" class="${k===filter?'active':''}">${name}</button>`).join('')}</div>
-  <p>按首次可见或变更时间排列，最多显示最近 80 条。极值价只用于核对结构。</p>
+  <p>按可见或变更时间倒序，${esc(scope)}中共 ${selected.length} 条。点击时间回放。结构价仅用于定位极值，收盘价不代表成交价。</p>
   ${selected.map(r=>`<article class="event-detail"><div class="row"><b class="${tone(r.side)}">${esc(r.name)} · ${r.phase} v${r.version}</b>
   <button class="link" data-event="${r.at}">${local(r.at)} ${icon('right')}</button></div>
-  <p>极值柱 ${local(r.extreme)}　结构价 ${px(r.price)}</p>${esc(r.evidence)}</article>`).join('')||'<p>这一组暂无记录</p>'}`)
-  $('popbody').querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>showEvents(events,b.dataset.filter))
+  <p>当时收盘 <b>${px(r.close)}</b>${phaseLabel(r)!==r.phase?' · 同一收盘已替换，未标作有效预判':''}<br>极值柱开盘 ${local(r.extreme)}　结构价 ${px(r.price)}</p>${esc(r.evidence)}</article>`).join('')||'<p>这一组暂无记录</p>'}`)
+  $('popbody').querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>showEvents(events,b.dataset.filter,scope))
 }

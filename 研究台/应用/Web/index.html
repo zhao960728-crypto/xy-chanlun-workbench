@@ -6,14 +6,19 @@
 <title>XY 交易研究台</title>
 <link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/desk.css">
 <link rel="stylesheet" href="/pages.css">
+<link rel="stylesheet" href="/flow.css">
+<link rel="stylesheet" href="/closeTrial.css">
+<link rel="stylesheet" href="/outlook.css">
+<link rel="stylesheet" href="/environment.css">
+<link rel="stylesheet" href="/calibration.css">
 </head>
 <body>
 <header>
   <div class="brand"><img src="/mark.svg" width="35" alt="XY">交易研究台</div>
   <nav aria-label="三个研究板块">
-    <button data-tab="board" class="active"><i data-icon="bars"></i>盘面指标</button>
+    <button data-tab="board" class="active"><i data-icon="bars"></i>行情盘面</button>
+    <button data-tab="trend"><i data-icon="flow"></i>走势推演</button>
     <button data-tab="study"><i data-icon="chart"></i>策略频率与收益</button>
-    <button data-tab="trend"><i data-icon="flow"></i>走势分析</button>
   </nav>
   <div class="utilities">
     <button id="data" title="行情时间与同步"><span class="dot"></span><span id="feed">本地行情</span><i data-icon="chevron"></i></button>
@@ -45,21 +50,30 @@
 <main>
   <section id="board">
     <article class="card plot">
+      <div class="periods" id="periods" aria-label="周期趋势与各周期近六根涨跌"></div>
       <div class="toolbar">
-        <div class="periods" id="periods"></div>
         <div class="layers" id="layers">
           <button data-layer="ema" class="active">EMA</button>
-          <button data-layer="boll">BOLL</button>
+          <button data-layer="boll" title="布林带 20, 2">BOLL</button>
+          <button data-layer="channel" title="此前 20 根高低通道，不含当前柱">通道</button>
           <button data-layer="chan" class="active">笔与中枢</button>
-          <button data-layer="points" class="active">确认点</button>
+          <button data-layer="preview" title="圆环 · 当时有效的原始候选和修订，可撤销">预判点</button>
+          <button data-layer="selected" class="active" title="三角 · 精选预判，反向跨距达标，仍可撤销">精选</button>
+          <button data-layer="quick" class="active" title="菱形 · 快验，先行结构提示，仍可撤销。同柱精选合并显示">快验</button>
+          <button data-layer="priceWatch" hidden title="实验分层。空心方框表示可撤销的观察，同版同柱合并。实心点名带“同”表示正式当根分数同向。前后各 26 周均同向时优先标“双”。">方向观察</button>
+          <button data-layer="points" class="active" title="实心圆 · 严格确认收盘">确认点</button>
+          <button id="pathToggle" aria-pressed="true" title="叠加相似路径的收盘分布，推演长度跟随走势推演页">推演带</button>
         </div>
         <div class="tools">
+          <button id="settings" class="icon" title="指标设置与计算说明"><i data-icon="sliders"></i></button>
+          <button id="saveBars" class="icon" title="导出图中收盘指标 CSV"><i data-icon="download"></i></button>
           <button id="shot" class="icon" title="保存图表 PNG"><i data-icon="camera"></i></button>
           <button id="wide" class="icon" title="展开或还原图表"><i data-icon="expand"></i></button>
         </div>
       </div>
-      <div id="canvaswrap"><canvas id="kline" aria-label="收盘行情、成交量与动能指标"></canvas>
+      <div id="canvaswrap"><canvas id="kline" aria-label="收盘行情、成交量与技术指标，单击锁定，双击回放"></canvas>
         <div id="float" hidden></div>
+        <div id="lockbar" hidden><button id="locate" class="link" title="左右键移动锁定柱，点此将全台回放到该收盘">回放到此</button><button class="link" data-outlook>从此推演</button><button class="icon" id="unlock" title="解除锁定 Esc"><i data-icon="x"></i></button></div>
         <div id="zoom">
           <button class="icon" data-zoom="-1" title="缩小">−</button>
           <button class="icon" data-zoom="0" title="恢复默认"><i data-icon="home"></i></button>
@@ -68,11 +82,16 @@
       </div>
       <div class="chartfoot">
         <button class="active" data-osc="macd">MACD</button><button data-osc="rsi">RSI</button>
-        <div class="hint">滚轮缩放 · 拖动回看 · 双击定位收盘</div>
+        <button data-osc="kdj">KDJ</button><button data-osc="dmi">DMI</button>
+        <button data-osc="atr">ATR%</button><button data-osc="bbw">带宽</button>
+        <div class="hint">单击锁定 · 双击回放</div>
+        <button id="jumpSignals" title="定位右栏缠论信号或指标变化">信号记录</button>
         <span id="closed"></span>
       </div>
     </article>
-    <aside class="card" id="sidebar"></aside>
+    <aside class="card" id="sidebar"><div class="stack"><section class="block" id="lens"></section><section class="block" id="indicators"></section>
+      <section class="block" id="levels"></section><section class="block" id="signals"></section>
+    </div></aside>
   </section>
   <section id="study" hidden></section>
   <section id="trend" hidden></section>

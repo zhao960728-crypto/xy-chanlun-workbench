@@ -1,0 +1,47 @@
+/* 临收首报独立于主图。各方案按各自的发报分钟归组。 */
+#closeTrial{width:100%;min-width:0;justify-content:space-between;gap:5px;margin:0 0 5px;padding:7px 8px;border:1px solid var(--line);background:var(--p2);font:12px var(--num)}
+#closeTrial:hover{border-color:var(--accent)}
+#closeTrial b{font-weight:550}
+#closeTrial small{color:var(--gold);font-size:11px}
+#closeTrial span{display:flex;align-items:center;gap:3px;color:var(--mid);font-size:11.5px;white-space:normal;text-align:right;overflow-wrap:anywhere}
+#closeTrial svg{width:14px;height:14px;color:var(--accent)}
+dialog:has(#closeStudy){width:min(846px,96vw)}
+#closeStudy .ct-choices{display:grid;grid-template-columns:1.18fr 1fr 1fr .93fr;gap:9px}
+#closeStudy label{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:7px;min-width:0}
+#closeStudy select{flex:1}
+#closeStudy .ct-lead{font-size:12px;gap:4px;flex-wrap:wrap;line-height:1.6;margin:10px 0;color:var(--mid)}
+#closeStudy .ct-lead b{color:var(--gold)}
+#closeStudy .ct-extra{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;border:1px solid var(--line);background:var(--p2);border-radius:8px;padding:10px 14px}
+#closeStudy .ct-extra div+div{padding-left:14px;border-left:1px solid var(--line)}
+#closeStudy .ct-extra small,#closeStudy .ct-line small{display:block}
+#closeStudy .ct-extra b{display:block;margin:2px 0;font:600 18px var(--num)}
+#closeStudy .ct-comparison{margin-block:12px 6px;border-block:1px solid var(--line)}
+#closeStudy .ct-line{display:grid;grid-template-columns:.72fr repeat(7,minmax(0,1fr));gap:6px;align-items:center;text-align:right;font:13px/1.5 var(--num);padding:8px 9px}
+#closeStudy .ct-line+.ct-line{border-top:1px solid var(--line)}
+#closeStudy .ct-line>b{text-align:left}
+#closeStudy .ct-line[data-close-row=trial]{background:var(--soft)}
+#closeStudy .ct-line[data-close-row=trial]>b{color:var(--accent)}
+#closeStudy .ct-caption{font-size:12px;line-height:1.7;color:var(--mid);margin-bottom:5px}
+#closeStudy .ct-decision-summary{font-size:12px;line-height:1.7;color:var(--mid);margin:3px 0 10px;border-left:2px solid var(--accent);padding-left:9px}
+#closeStudy .ct-decision-summary b{color:var(--accent);font:600 14px var(--num)}
+#closeStudy .ct-decision{font-size:12px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+#closeStudy .ct-list{margin:10px 0 8px;flex-wrap:wrap;gap:5px}
+#closeStudy .ct-list div{display:flex;gap:10px;align-items:center}
+#closeStudy .ct-empty{background:var(--p2);padding:10px;border-radius:6px}
+#closeStudy .price-case:last-child{padding-bottom:0}
+#closeStudy #closeCSV:disabled{cursor:default}
+@media(max-width:760px){
+  #closeStudy .ct-line{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:left}
+  #closeStudy .ct-choices label{flex-direction:column;align-items:stretch;gap:4px}
+}
+@media(max-width:520px){
+  #closeStudy .ct-choices,#closeStudy .ct-extra{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 10px}
+  #closeStudy .ct-extra div:nth-child(3){padding-left:0;border:0}
+  #closeStudy .ct-extra b{font-size:16px}
+  #closeStudy .ct-line{font-size:12px;gap:5px;padding:8px 3px}
+  #closeStudy .ct-line small{font-size:11px}
+}
+@media(max-width:420px){
+  #closeStudy .ct-line{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #closeStudy .ct-line>b{grid-column:1/3}
+}

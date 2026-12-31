@@ -1,4 +1,6 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using System.Runtime.ExceptionServices;
 
 namespace MarketSync;
 
@@ -12,7 +14,7 @@ internal readonly record struct PriceBar(long Time, decimal Open, decimal High, 
 internal readonly record struct BollPoint(double Upper, double Mid, double Lower);
 internal readonly record struct ZoneBand(decimal Low, decimal High);
 internal readonly record struct ChartZone(long Start, long End, long ConfirmedAt, ZoneBand Band,
-    int ExitSide = 0, ZoneBand? Outer = null, int Units = 3, string Phase = "初成");
+    int ExitSide = 0, ZoneBand? Outer = null, int Units = 3, string Phase = "初成", long? EndKnown = null);
 internal readonly record struct CenterAnchor(long Start, long Formed);
 internal readonly record struct CenterSeed(long Start, long End, long Formed, ZoneBand Core, ZoneBand Range);
 internal readonly record struct DepartureCenters(int Count, CenterSeed? Previous, CenterSeed? Last);
@@ -55,5 +57,60 @@ internal sealed partial class FrameBook
     internal static void Check(int tf)
     {
         if (!Periods.Contains(tf)) throw new ArgumentException("无此周期");
+    }
+}
+
+internal static class ParallelRun
+{
+    internal static void For(int fromInclusive, int toExclusive, Action<int> body) =>
+        For(fromInclusive, toExclusive, CancellationToken.None, body);
+
+    internal static void For(int fromInclusive, int toExclusive, CancellationToken token, Action<int> body)
+    {
+        try
+        {
+            Parallel.For(fromInclusive, toExclusive, new ParallelOptions { CancellationToken = token }, body);
+        }
+        catch (AggregateException ae)
+        {
+            Rethrow(ae);
+        }
+    }
+
+    internal static void ForEach<T>(IEnumerable<T> source, Action<T> body)
+    {
+        try
+        {
+            Parallel.ForEach(source, body);
+        }
+        catch (AggregateException ae)
+        {
+            Rethrow(ae);
+        }
+    }
+
+    internal static void Invoke(params Action[] actions) => Invoke(CancellationToken.None, actions);
+
+    internal static void Invoke(CancellationToken token, params Action[] actions)
+    {
+        try
+        {
+            Parallel.Invoke(new ParallelOptions { CancellationToken = token }, actions);
+        }
+        catch (AggregateException ae)
+        {
+            Rethrow(ae);
+        }
+    }
+
+    [DoesNotReturn]
+    static void Rethrow(AggregateException ae)
+    {
+        var flat = ae.Flatten();
+        if (flat.InnerExceptions.FirstOrDefault(e => e is OperationCanceledException) is OperationCanceledException oce)
+            ExceptionDispatchInfo.Capture(oce).Throw();
+        if (flat.InnerExceptions.Count == 1)
+            ExceptionDispatchInfo.Capture(flat.InnerExceptions[0]).Throw();
+        ExceptionDispatchInfo.Capture(ae).Throw();
     }
 }

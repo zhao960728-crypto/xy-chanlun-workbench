@@ -68,7 +68,8 @@ internal struct WilderState
     const int Period=14;
     int count;
     long lastOpen;
-    double lastHigh,lastLow,lastClose,atrSum,diTR,positiveDM,negativeDM,adx;
+    decimal lastHigh,lastLow;
+    double lastClose,atrSum,diTR,positiveDM,negativeDM,adx;
     double gain,loss,ema20,ema50,ema200;
     internal readonly double Atr14=>count>Period?atrSum/Period:double.NaN;
     public void Push(PriceBar bar,long width)
@@ -85,8 +86,9 @@ internal struct WilderState
             gain+=Math.Max(0,close-lastClose);
             loss+=Math.Max(0,lastClose-close);
             double tr=Math.Max(high-low,Math.Max(Math.Abs(high-lastClose),Math.Abs(low-lastClose)));
-            double up=high-lastHigh,down=lastLow-low;
-            double plus=up>0 && up>down?up:0,minus=down>0 && down>up?down:0;
+            // 等幅向外扩展不贡献方向运动。先按行情原始十进制精度比较，避免相减误差误判方向。
+            decimal up=bar.High-lastHigh,down=lastLow-bar.Low;
+            double plus=up>0 && up>down?(double)up:0,minus=down>0 && down>up?(double)down:0;
             if(count>Period)atrSum-=atrSum/Period;
             atrSum+=tr;
             if(count>=Period)
@@ -106,7 +108,7 @@ internal struct WilderState
                 else if(total>0)adx+=(dx-adx)/Period;
             }
         }
-        lastOpen=bar.Time;lastHigh=high;lastLow=low;lastClose=close;count++;
+        lastOpen=bar.Time;lastHigh=bar.High;lastLow=bar.Low;lastClose=close;count++;
     }
 
     public readonly TechnicalReading Read(int index,long width,Func<int,PriceBar> barAt)

@@ -2,12 +2,16 @@
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <AssemblyName>XYResearch.Core</AssemblyName>
-    <Version>2.8.0</Version>
+    <Version>2.15.0</Version>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="XYResearch" />
     <InternalsVisibleTo Include="XYResearch.StrictChecks" />
+    <InternalsVisibleTo Include="XYResearch.ChanChecks" />
+    <EmbeddedResource Include="市场环境/okx-spot4h.csv" LogicalName="okx-spot4h.csv" />
+    <EmbeddedResource Include="市场环境/okx-oi4h.csv" LogicalName="okx-oi4h.csv" />
+    <EmbeddedResource Include="市场环境/pulse/*.gz" LogicalName="pulse/%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

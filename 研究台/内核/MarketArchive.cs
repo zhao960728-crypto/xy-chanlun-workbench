@@ -144,13 +144,36 @@ internal sealed class MarketArchive
 
     FrameBook LoadDays(string id,string[] dates,long through,CancellationToken token)
     {
-        var data = new List<PriceBar>(dates.Length * 1440);
-        foreach (string date in dates)
+        if (dates.Length < 8)
+        {
+            var data = new List<PriceBar>(dates.Length * 1440);
+            foreach (string date in dates)
+            {
+                token.ThrowIfCancellationRequested();
+                foreach (var row in Merge(id, date, through)) data.Add(PriceBar.From(row));
+            }
+            return new(id, data.ToArray(), Venue);
+        }
+        var perDay = new PriceBar[dates.Length][];
+        ParallelRun.For(0, dates.Length, token, i =>
         {
             token.ThrowIfCancellationRequested();
-            foreach (var row in Merge(id, date, through)) data.Add(PriceBar.From(row));
+            var day = new List<PriceBar>(1440);
+            foreach (var row in Merge(id, dates[i], through)) day.Add(PriceBar.From(row));
+            perDay[i] = day.ToArray();
+        });
+        int total = 0;
+        for (int i = 0; i < perDay.Length; i++) total += perDay[i].Length;
+        var merged = new PriceBar[total];
+        int offset = 0;
+        for (int i = 0; i < perDay.Length; i++)
+        {
+            var chunk = perDay[i];
+            if (chunk.Length == 0) continue;
+            Array.Copy(chunk, 0, merged, offset, chunk.Length);
+            offset += chunk.Length;
         }
-        return new(id, data.ToArray(), Venue);
+        return new(id, merged, Venue);
     }
 
     internal void Append(string id, IReadOnlyList<Candle> rows, long through)

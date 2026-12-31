@@ -10,6 +10,12 @@ internal sealed partial class FrameBook
     internal readonly string Id;
     internal readonly string Venue;
     internal readonly PriceBar[] Minutes;
+    readonly Lazy<FlowReading?[]> flow;
+    internal FlowReading?[] Flow=>flow.Value;
+    readonly Lazy<MinuteClock[]> minuteClocks;
+    internal MinuteClock[] MinuteClocks=>minuteClocks.Value;
+    readonly Lazy<MinuteClock[]> edgeClocks;
+    internal MinuteClock[] EdgeClocks=>edgeClocks.Value;
     internal readonly MinuteGap[] Gaps;
     internal long Begin => Minutes[0].Time;
     internal long End => Minutes[^1].Time + M;
@@ -39,6 +45,9 @@ internal sealed partial class FrameBook
         }
         Gaps = gaps.ToArray();
         Minutes = rows;
+        flow=new(()=>ChanFlow.Build(this));
+        minuteClocks=new(()=>ChanMinuteTiming.Build(this));
+        edgeClocks=new(()=>ChanMinuteTiming.Build(this,boundary:true));
     }
 
     internal int Cut(long at)
@@ -123,8 +132,20 @@ internal sealed class TimeFrame
     internal readonly PriceBar[] Bars;
     internal readonly MacdValue[] Macd;
     internal readonly TechnicalReading[] Indicators;
+    readonly Lazy<KdjValue[]> kdj;
+    internal KdjValue[] Kdj => kdj.Value;
     readonly Lazy<Structure> structure;
     internal Structure Structure => structure.Value;
+    readonly Lazy<ChanAlert[]> traceAlerts;
+    internal ChanAlert[] TraceAlerts => traceAlerts.Value;
+    readonly Lazy<ChanAlert[]> alerts;
+    internal ChanAlert[] Alerts => alerts.Value;
+    readonly Lazy<PriceSource[]> priceSources;
+    internal PriceSource[] PriceSources => priceSources.Value;
+    readonly Lazy<PriorExample?[]> priorExamples;
+    internal PriorExample?[] PriorExamples => priorExamples.Value;
+    readonly Lazy<TimingSource[]> timingSources;
+    internal TimingSource[] TimingSources => timingSources.Value;
 
     internal TimeFrame(string market, int period, PriceBar[] bars)
     {
@@ -140,7 +161,13 @@ internal sealed class TimeFrame
             Macd[i] = macd.Close(bars[i].Close);
         }
         Indicators = TechnicalHistory.Build(bars, period);
+        kdj = new(() => BoardIndicators.Kdj(bars, Indicators));
         structure = new(() => new Structure(this));
+        traceAlerts = new(() => ChanAlerts.Trace(this).ToArray());
+        alerts = new(() => traceAlerts.Value.Where(x=>x.Stage!=ChanStage.None).ToArray());
+        priceSources = new(() => ChanPriceView.Build(this));
+        priorExamples = new(() => ChanPrior.Build(this));
+        timingSources = new(() => ChanTiming.Build(this));
     }
 
     internal int Visible(long at) => HistoryIndex.After(Bars, at - Width, x => x.Time);

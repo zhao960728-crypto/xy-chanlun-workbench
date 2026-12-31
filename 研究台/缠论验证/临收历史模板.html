@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>缠论买卖点 · 逐分补报与稳定性</title>
+<style>
+/*COMMON*/
+#filters{grid-template-columns:1fr 1.12fr 1.25fr 1.2fr 1.1fr 1fr 1.35fr auto}
+a{color:var(--ocean);font-weight:600;text-decoration:none}
+a:hover{text-decoration:underline}
+.space{margin-top:14px}
+#links{display:flex;gap:7px 22px;flex-wrap:wrap;margin:10px 0 14px;font-size:13px}
+nav a{font-size:13px;color:#bce7df;padding:6px 14px;border-left:1px solid #385366;margin-left:5px;white-space:nowrap}
+#bars g:hover rect{stroke:#142d3c}
+#lastBar{font-variant-numeric:tabular-nums;min-height:21px;line-height:1.6}
+@media(max-width:460px){nav a,nav button{font-size:12px;padding:8px 7px}}
+#tip,#ci{line-height:1.7}
+#ci{background:var(--soft);padding:9px 12px;border-radius:6px}
+#headNote{margin-top:6px;color:var(--muted)}
+#lens select{padding:6px;max-width:100%}
+#heat td,#heat th{text-align:center}
+#heat td:first-child,#heat th:first-child{text-align:left}
+#heat td{border:2px solid white}
+#heat td.focus{outline:2px solid var(--ink);outline-offset:-2px;font-weight:650}
+#meterLine{display:flex;gap:8px 15px;flex-wrap:wrap;background:var(--soft);border-radius:8px;padding:13px 14px;margin-top:11px}
+#meterLine b{font-size:15px}
+#meterLine div{flex:1 0 auto}
+#meterLine small{display:block}
+#caseTools{display:flex;align-items:end;gap:8px;flex-wrap:wrap}
+#caseTools label{flex:1 1 180px}
+#caseTools input{border:1px solid var(--line);border-radius:6px}
+#walk{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+#run{flex:1;min-width:115px}
+#bars{margin:10px 0 6px}
+#cases button{text-align:left;display:flex;align-items:center;justify-content:space-between;border:0;border-radius:0;border-top:1px solid var(--line);width:100%;line-height:1.55;padding:10px 12px}
+#cases button.active{background:var(--mint)}
+#cases .num{color:var(--muted)}
+#caseList{overflow:hidden}
+#reading{overflow-wrap:anywhere}
+.direction{font-size:12px;line-height:1.75;margin:13px 0;color:var(--mid);padding-left:10px;border-left:3px solid #2a8279}
+.direction[data-included="0"]{border-color:#b8c3cc}
+#result{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+#result b,#result small{display:block}
+#result>div{border-top:1px solid var(--line);padding:9px 0 0}
+.mini{font-size:12px}
+footer a{margin-right:16px}
+@media(max-width:1100px){#filters{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:750px){#filters{grid-template-columns:repeat(3,minmax(0,1fr))}#result{grid-template-columns:repeat(2,minmax(0,1fr))}#run{flex-basis:90%}#caseTools label{flex-basis:100%}}
+@media(max-width:525px){#filters{grid-template-columns:repeat(2,minmax(0,1fr))}#result b{font-size:13px}#links{gap:6px 12px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="brand">
+    <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="12" fill="#1a4354"/><path d="M10 30V17M18 32V12M26 27V15M34 23V8" stroke="#80d6c5" stroke-width="1.7"/><path d="M10 27v-6M18 28V17M26 24v-5M34 19v-7" stroke="#a6eddb" stroke-width="5"/><path d="m7 35 10-5 8 2 12-8" fill="none" stroke="#f5cf82" stroke-linecap="round" stroke-width="2"/></svg>
+    <div><h1>缠论买卖点 · 临收补报</h1><p>XY 交易研究台　/　BTC、ETH 永续 · 五分钟结构与一分钟试报</p></div>
+  </div>
+  <nav><button id="overviewBtn" aria-pressed="true">效果对照</button><button id="casesBtn" aria-pressed="false">逐分回放</button><a href="打开量价回放.html">多周期量价 ↗</a></nav>
+</div></header>
+<main class="wrap">
+  <section class="card" id="filters" aria-label="筛选"></section>
+  <div class="row" id="scope"></div>
+  <div class="note" id="status">正在加载本地记录…</div>
+  <section id="overview" hidden>
+    <div class="grid stats" id="stats"></div>
+    <div class="grid two">
+      <section class="box">
+        <div class="row"><h2>多报了多少，提前了多久</h2><button id="playBtn" class="accent">查看补报</button></div>
+        <div id="effect"></div>
+        <div id="ci" class="note"></div>
+        <div id="gain" class="pair"></div><p id="tip" class="note"></p>
+      </section>
+      <section class="box">
+        <div class="row"><h2>至少提前几分钟</h2><span class="badge">按正式确认倒计</span></div>
+        <div id="ladder"></div>
+        <p class="note" id="ladderNote"></p>
+      </section>
+    </div>
+    <div class="grid two">
+      <section class="box"><div class="row"><h2>分点类比较</h2><small>点选行切换点型</small></div><div id="byKind"></div></section>
+      <section class="box"><div class="row"><h2>时间起点敏感性</h2><small>点选行切换切法</small></div><div id="byShift"></div></section>
+    </div>
+    <section class="box space" id="lens">
+      <div class="row"><h2>取价时间挪动后，多少判断会改变？</h2><select id="focus" aria-label="比较对象">
+        <option value="delta">含补报减原快验 · 百分点</option><option value="extra">仅补报 · 顺向率</option>
+        <option value="trial">含补报 · 顺向率</option><option value="old">原快验 · 顺向率</option>
+        <option value="turn">原分型初现 · 顺向率</option><option value="ext">原反向延伸 · 顺向率</option>
+        <option value="formal">正式确认 · 顺向率</option></select></div>
+      <div id="headNote" class="mini"></div><div id="heat"></div>
+      <p class="note">以发报当时为零分。每行向后移动起价，每列单独指定终点收盘。黑框为主指标，用次分钟开盘至第 30 分收盘。各格重复使用同一批信号，其他格只检验敏感性，不择优计分。</p>
+    </section>
+    <section class="box space"><div class="row"><h2>分期变化</h2><small>点选行切换时段</small></div><div id="byPeriod"></div></section>
+    <details class="box" id="rules"><summary>试报条件、计算口径和限制</summary><ul>
+      <li>原快验照常计时。五分钟收盘时原快验还没发，反向分型已出现且结构合格，才在下一桶每根已收的分钟柱上试算。仅余一分钟方案只检查第 4 分钟。先符合本方案的收盘作为首次发报，原号、跟随层不重复报，保留失效和换价。后续真实正式收盘不改动。</li>
+      <li>暂时柱高低相对标准尾柱同向变化，未触原极值且符合二、三类守价。距极值和距可能重新包含的边界各不少于原五分钟 ATR14 的 0.75 和 0.5 倍，再各乘剩余分钟数的平方根。收盘回到买点上半区或卖点下半区。成交量为正且不超过此前 20 桶相同分钟段均量的 1.5 倍。</li>
+      <li>“量价同向”只在逐分试报第一次达标时检查方向读数。以实际触发分钟为锚点，重组已收的 5、15、60、240 分钟柱。每个 UTC 季初用同币此前最多两年普通五分钟行情训练，留出一天及 240 分钟。至少 17,280 条且读数为正才补报，其余继续等原快验，不重试。切换到“逐分试报”能查看所有机会的读数。全史和本机可用训练历史长短不同，结果可能变化。</li>
+      <li>UTC 左闭右开，满期保留 240 分钟。方向从发报后次分钟开盘到第 30 分收盘，买涨卖跌，平价不顺。原极值确认要求 240 分钟内同号、同跟随层和相同极值时价持续有效直至正式确认。两率均计所有满期首报。</li>
+      <li>覆盖按段内已报且已匹配的正式点除以段内的全部正式点，未覆盖在全体平均提前中记零。提前且顺向按两头各留 240 分钟的共同正式点，另需已经满足提前量和价格方向。各提前门槛为累计。补报有时会替代后来才达到的原快验。</li>
+      <li>主起点与四个整分钟偏移各自从原始分钟聚合。OKX 从 2020 年 1 月、币安从 2020 年 9 月开始预热。前推从 2023 年 1 月至 2026 年 9 月 1 日前，近期为此后 116 天。整年末独立留窗，不能直接相加。桌面按本机行情、光标和预热后的窗口统计。</li>
+      <li>全部历史曾经用于研究。按 UTC 自然周在同一所的两币共同重抽 10,000 次，区间未校正多重试验。两所和五起点共享市场波动。只测价格，零费用与滑点，不模拟成交或收益。</li>
+    </ul></details>
+  </section>
+  <section id="replay" hidden>
+    <div class="box"><div id="caseTools"><label>搜索补报<input id="search" placeholder="输入 UTC 日期、点型或编号"></label>
+      <button id="random">随机一条</button><button id="csv">导出复盘 CSV</button></div>
+      <p class="note">仅列本方案实际补报且已满期的记录，初始不展示后续处置和价格。导出含事后结果。左右方向键逐分钟移动。</p></div>
+    <div id="replayGrid">
+      <div class="card" id="caseList"><div id="listHead" class="row"><b id="count"></b>
+        <div class="actions"><button id="prev">上一页</button><button id="next">下一页</button></div></div><div id="cases"></div></div>
+      <article class="box" id="reading"></article>
+    </div>
+  </section>
+  <div id="links">
+    <a href="打开长期研究.html">长期稳定性与提前方案 ↗</a>
+    <a href="打开量价回放.html">多周期量价与原始信号回放 ↗</a>
+    <a href="../../work/strength-20261227/lastminute/案例/打开临收回放.html">近期 28 次补报的起止价对照 ↗</a>
+    <a href="研究结论.md">研究结论和数据说明 ↗</a>
+  </div>
+  <footer>历史研究 · 数据和计算均在此文件内完成 · 上方链接指向同项目的其他材料　　XY 2.13.1　/　2026-12-27</footer>
+</main>
+<!--DATA-->
+<script>
+'use strict'
+const META=/*INDEX*/
+/*CODE*/
+</script>
+</body>
+</html>

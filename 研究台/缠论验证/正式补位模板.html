@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>缠论提示时点对照 · XY 行情研究</title>
+<style>
+:root{color-scheme:dark;--bg:#0a121d;--surface:#101e2b;--rule:#28394c;--faint:#94adc5;--fg:#ebf3fd;--green:#50e2c0;--gold:#ffca75;--rose:#ff9192;--blue:#82bbff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.55 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+a{color:var(--green);text-decoration:none}a:hover{text-decoration:underline}h1,h2,p{margin:0}h1{font-size:clamp(22px,2.7vw,32px);letter-spacing:.02em}h2{font-size:17px}
+b,button,select{font:inherit;font-weight:600}button,select{color:var(--fg);background:#192b3d;border:1px solid #30455b;border-radius:7px;padding:8px 12px;cursor:pointer}
+select{max-width:100%;min-width:0}button:not(:disabled):hover,select:hover{border-color:var(--green)}button:focus-visible,a:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}small,.meta,label,footer{font-size:12px;color:var(--faint)}.pos{color:var(--green)}.neg{color:var(--rose)}.amber{color:var(--gold)}.muted{color:var(--faint)}
+header{background:var(--surface);border-bottom:1px solid var(--rule)}nav,main{width:min(1140px,94%);margin:auto}nav,.line,.action,.pager{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+nav{min-height:52px;padding:8px 0}.brand{display:flex;align-items:center;gap:12px}.brand b{color:var(--green);font:bold italic 24px/1 system-ui}.links{display:flex;flex-wrap:wrap;gap:15px;font-size:13px}
+main{padding:22px 0 28px}.intro{margin:4px 0 16px;font-size:13px;color:#b5c9dc}.top{display:flex;gap:15px;justify-content:space-between;align-items:flex-end;flex-wrap:wrap}
+.action{justify-content:flex-start;align-items:flex-end;gap:10px}.action label{display:grid;gap:4px}.action select{font-size:14px}.markets{display:flex;gap:4px}.markets [aria-pressed=true]{background:var(--green);border-color:transparent;color:#062b24}
+.panel,.tile{background:var(--surface);border:1px solid var(--rule);border-radius:12px}.panel{margin-top:14px;padding:15px 17px}.overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:15px}
+.tile{padding:13px 16px}.tile span{color:#b9cde0;font-size:13px}.tile strong{display:block;font-size:clamp(21px,2.4vw,29px);margin:2px 0 3px;font-weight:630}.tile small{display:block}
+#scope{margin-top:10px;color:#a3bcd2}.head,.mode{display:grid;grid-template-columns:1fr 1.55fr 1fr 1.45fr 1fr 1fr;align-items:center;gap:14px;width:100%;text-align:left}
+.head{padding:12px 13px 7px;font-size:12px;color:var(--faint)}.mode{padding:10px 12px;border-radius:7px;background:transparent;border:1px solid transparent;border-top-color:#223346;font-size:14px;font-weight:500}
+.mode[aria-pressed=true]{background:#143733;border-color:#35746c}.mode[aria-pressed=true] b{color:var(--green)}.mode b{font-weight:650}.mode span{min-width:0}
+.mode em{font-style:normal;display:none}.track{display:flex;align-items:center;gap:8px}.track i{height:7px;flex:1;position:relative;border-radius:3px;background:#294054;display:block;min-width:35px;overflow:hidden}
+.track i:before{position:absolute;content:"";left:0;top:0;bottom:0;width:var(--v);border-radius:4px;background:var(--green)}.early i:before{background:var(--gold)}
+.rate i:after{content:"";display:block;position:absolute;left:50%;height:100%;width:1px;top:0;background:#f1efff}.track strong{font-size:14px;font-weight:600;min-width:57px;text-align:right}
+.foot{border-top:1px solid var(--rule);padding-top:11px;margin-top:8px;font-size:13px;color:#c5d6e8}.tip{color:var(--faint);font-size:12px;margin-top:5px}
+.flow{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:14px 0}.step{padding:9px 12px;border-radius:7px;background:#182a3b}.step:last-child{background:#123634}.step b{font-size:20px;display:block}.step span{display:block;font-size:12px;color:#bed1e4}
+.caserow{display:grid;grid-template-columns:1.3fr 1.25fr 1.2fr 1.3fr .95fr;align-items:center;gap:10px}
+details{border-top:1px solid var(--rule);padding:0 4px}summary{cursor:pointer;list-style:none;padding:10px 2px;font-size:13px}summary::-webkit-details-marker{display:none}details[open]{background:#152738}summary:hover{color:var(--green)}summary b{font-size:12px}
+summary span:first-child:before{display:inline-block;content:"▸";color:var(--green);margin-right:8px}details[open] summary span:first-child:before{content:"▾"}.casetop{color:var(--faint);padding:10px 6px 7px;font-size:12px}
+.inner{padding:4px 15px 14px;font-size:13px;color:#c3d8ee;overflow-wrap:anywhere;line-height:1.9}.pager{justify-content:flex-end;margin-top:9px}.pager button{font-size:13px}.empty{padding:18px 0}
+footer{margin-top:17px}footer .links{margin-top:9px}.noshow,[hidden]{display:none!important}.note{color:var(--gold);font-size:12px}.action>*{max-width:100%}
+@media(max-width:910px){.head,.mode{gap:9px;grid-template-columns:1fr 1.3fr .9fr 1.3fr .8fr 1fr}.tile{padding:10px}.overview{gap:7px}.step{padding:7px}.flow{gap:5px}.panel{padding:12px}.caserow{gap:7px;font-size:12px}.track{gap:4px}.mode{padding:9px 5px}.head{padding:10px 5px}.track strong{min-width:49px}}
+@media(max-width:760px){.overview{grid-template-columns:1fr 1fr}.flow{grid-template-columns:repeat(3,1fr)}.head,.casetop{display:none}.mode{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px 12px;margin-top:7px;border-color:var(--rule);padding:9px}
+.mode em{display:block;color:var(--faint);font-size:11px;margin-bottom:2px}.mode b{font-size:15px}.mode .track{display:block}.track i{margin:1px 0 4px}.mode strong{text-align:left}.mode span{font-size:13px}.track strong{font-size:13px}
+.caserow:not(.casetop){grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 8px}summary span:nth-child(2):before{content:"提示 ";color:var(--faint)}summary span:nth-child(4):not(.failed):before{content:"正式 ";color:var(--faint)}summary span:last-child:before{content:"正式后 ";color:var(--faint)}summary b:before{content:"提示后 ";color:var(--faint)}
+summary span:first-child{grid-column:1/-1}.intro{font-size:12px}#examples{margin-top:10px}.markets button{font-size:13px}.action{gap:7px}.meta{font-size:11px}.tile small{font-size:11px}.step b{font-size:17px}.step span{font-size:11px}nav .links{gap:9px;font-size:12px}}
+@media(max-width:420px){nav,main{width:94%}main{padding-top:15px}.panel{padding:11px}.mode{gap:6px}.tile{padding:9px}.tile span{font-size:12px}.tile strong{font-size:20px}.mode b{font-size:13px}.action select{font-size:13px;padding:7px}.step{padding:6px}.step span{line-height:1.5}.line{gap:6px}.inner{padding:0 6px 10px}.action #period{max-width:185px}}
+.other{padding:7px 12px;margin-top:8px;border-left:2px solid var(--gold);background:#0b1724}.other b{color:var(--gold)}
+@media(max-width:520px){.intro{margin:4px 0 0}.action{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto}.markets{grid-column:1/-1}.markets button{flex:1}.action #period{max-width:100%}#scope{line-height:1.7}.line h2{font-size:16px}.tile strong{font-size:clamp(17px,5.2vw,21px)}}
+</style></head>
+<body>
+<header><nav><div class="brand"><b>XY</b><strong>行情研究</strong><span class="meta">五分钟 / 时点对照</span></div>
+<div class="links"><a href="../../打开方向核验.html">逐根回放 ↗</a><a href="../../验证结论.md">完整结论 ↗</a></div></nav></header>
+<main>
+<div class="top"><div><h1>早几分钟，价格还顺向吗？</h1><p class="intro">保留全部正式点。提前命中只计一次，误报也算。每次提示从自己的次开计价。</p></div>
+<div class="action"><div class="markets"><button id="okx" aria-pressed="true">OKX</button><button id="bn" aria-pressed="false">币安</button></div>
+<label>历史时段<select id="period"></select></label><label>分组<select id="group"></select></label></div></div>
+<div class="meta" id="scope"></div>
+<section id="stats" class="overview" aria-live="polite"></section>
+<section class="panel"><div class="line"><h2>六种提示时点</h2><span class="meta">选一行查看明细　·　整组顺向条的白线为 50%</span></div>
+<div class="head"><span>提示方式</span><span>整组六根顺向</span><span>均值 bp</span><span>平均早 / 分钟</span><span>提前覆盖</span><span>早报确认率</span></div>
+<div id="modes"></div><p class="foot" id="delta"></p><p class="tip" id="interval"></p></section>
+<section class="panel"><div class="line"><h2 id="why"></h2><span class="meta">相对纯正式，计数按满 48 根的提示</span></div>
+<div id="flow" class="flow"></div><div id="explain"></div><p class="tip" id="note"></p></section>
+<section class="panel" id="evidence"><div class="line"><h2>逐条看时点和价格</h2><label>显示 <select id="subset"></select></label></div>
+<p class="tip" id="casehelp"></p><div class="caserow casetop"><span>点型 / 处置</span><span>提示收盘 UTC</span><span>提示后 bp</span><span>正式收盘 UTC / 处置</span><span>正式后 bp</span></div>
+<div id="examples"></div><div class="pager" id="pager"><small id="index"></small><button id="back">上一页</button><button id="next">下一页</button></div></section>
+<footer>历史事后核对，时段互有重叠。每根 5 分钟，买看涨、卖看跌，平价未顺向。早报确认只认 48 根内同一极值持续有效。提示延迟从极值柱收盘算起。未模拟成交和费用。1 bp 为 0.01%。连续底稿从 OKX 2020-01-01、币安 2020-09-01 起算。
+<div class="links"><a href="总表.csv">全部方案</a><a href="分组.csv">分组</a><a href="周区间.csv">周区间</a><a href="顺向变化分解.csv">变化分解</a><a href="逐条.csv">逐条明细</a><a href="../../13_保留全部正式机会.md">方法</a></div></footer>
+</main>
+<script type="application/json" id="data">/*PAYLOAD*/</script>
+<script>/*SCRIPT*/</script></body></html>

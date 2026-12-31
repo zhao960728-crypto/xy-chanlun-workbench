@@ -24,6 +24,8 @@ internal sealed class SignalLedger
     static (int,long,int,long,decimal) ExtremeKey(SignalEvent p)=>(Slot(p),p.LegStart??p.ExtremeTime,p.FollowLevel,p.ExtremeTime,p.Price);
     public long? CandidateBefore(SignalEvent confirmed)=>candidates.TryGetValue(ExtremeKey(confirmed),out long at) && at<confirmed.ConfirmedAt?at:null;
     public int Count=>history.Count;
+    internal bool HasPending=>open!=0;
+    internal int PendingFollow(int side)=>latest[side>0?2:3] is {Pending:true} r?r.Signal.FollowLevel:0;
     public SignalRevision? LatestAt(long at)
     {
         int end=HistoryIndex.After(history,at,static e=>e.ObservedAt);
